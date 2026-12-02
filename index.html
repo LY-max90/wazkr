@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#123d32">
+<meta name="description" content="وذكّر - منصة لتنظيم الأذكار والأحاديث والمنشورات الإسلامية">
+<link rel="manifest" href="manifest.json">
+<title>وَذَكِّرْ</title>
+<style>
+:root{--green:#123d32;--green2:#1c5948;--gold:#c6a45b;--bg:#f5f3ec;--card:#fff;--ink:#1e2c27;--muted:#718078;--line:#e8e7df}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
+header{background:linear-gradient(135deg,var(--green),#205a46);color:white;padding:22px 18px 28px;border-radius:0 0 24px 24px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}.brand{font-size:25px;font-weight:800;letter-spacing:.3px}.sub{font-size:12px;color:#d6e4dc;margin-top:3px}
+.pill{border:1px solid #ffffff55;border-radius:30px;padding:7px 11px;font-size:11px;color:#f5e8c7}
+main{max-width:760px;margin:auto;padding:16px 14px 92px}
+h2{font-size:18px;margin:20px 2px 12px}h3{font-size:15px;margin:0 0 8px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:-12px}
+.stat,.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 3px 12px #183d3010}
+.stat strong{display:block;font-size:22px;color:var(--green)}.stat span{font-size:11px;color:var(--muted)}
+.card{margin-bottom:11px}.muted{color:var(--muted);font-size:12px;line-height:1.7}
+.tabs{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:5}
+.tabs button{background:none;border:0;color:var(--muted);font-size:11px;padding:5px 3px;min-width:55px}.tabs button.active{color:var(--green);font-weight:800}.tabs b{display:block;font-size:19px;margin-bottom:2px}
+button,.btn{cursor:pointer}.primary{background:var(--green);color:white;border:0;border-radius:12px;padding:12px 15px;font-weight:700;width:100%}.secondary{background:#edf3ef;color:var(--green);border:1px solid #d8e5dc;border-radius:11px;padding:10px 12px;font-weight:700}.danger{background:#fff0ee;color:#a33b32;border:1px solid #f1d4d0;border-radius:10px;padding:9px 11px}
+.row{display:flex;gap:9px;align-items:center}.between{justify-content:space-between}.grow{flex:1}
+input,select,textarea{width:100%;border:1px solid #dcded7;border-radius:10px;padding:11px;background:white;color:var(--ink);font:inherit;margin:5px 0 11px}textarea{min-height:90px;resize:vertical}label{font-size:12px;font-weight:700;color:#40534a}
+.item{padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.tag{display:inline-block;background:#f5f0df;color:#80662d;border-radius:20px;padding:4px 9px;font-size:10px}
+.quote{font-size:17px;line-height:2;color:#253b31;margin:8px 0}.source{font-size:11px;color:var(--muted)}
+.hidden{display:none!important}.notice{background:#fff8e8;border:1px solid #eedeb7;padding:12px;border-radius:12px;font-size:12px;line-height:1.8;color:#705a2d}
+.success{background:#eaf5ed;border:1px solid #cde4d2;padding:11px;border-radius:11px;font-size:12px;color:#28613c}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.actions button{flex:1}
+h2 .small{font-size:11px;color:var(--muted);font-weight:400}
+footer{text-align:center;color:#99a39d;font-size:10px;padding:16px}
+@media(min-width:600px){main{padding-top:22px}.stats{gap:14px}.stat{padding:18px}}
+</style>
+</head>
+<body>
+<header><div class="top"><div><div class="brand">وَذَكِّرْ</div><div class="sub">منصة تنظيم الذكر والنشر الإسلامي</div></div><span class="pill">نسخة أولية مجانية</span></div></header>
+<main>
+<section id="home">
+ <div class="stats">
+  <div class="stat"><strong id="countContent">0</strong><span>محتوى في المكتبة</span></div>
+  <div class="stat"><strong id="countMine">0</strong><span>منشوراتك الخاصة</span></div>
+  <div class="stat"><strong id="countSchedule">0</strong><span>مواعيد محفوظة</span></div>
+ </div>
+ <h2>مرحباً بك</h2>
+ <div class="card"><h3>ابدأ بالتذكير اليوم</h3><p class="muted">تصفّح المكتبة، أضف منشوراتك، ونظّم أوقات النشر التي تريدها.</p><button class="primary" onclick="showTab('library')">تصفح المكتبة الإسلامية</button></div>
+ <div class="notice"><b>تنبيه بخصوص هذه النسخة:</b> هذه نسخة تعمل محلياً على المتصفح لحفظ المحتوى والإعدادات على جهازك. لم يتم ربط فيسبوك أو تفعيل النشر التلقائي بعد. تفعيل النشر الحقيقي يتطلب خادماً دائماً وموافقة وصلاحيات Meta الرسمية.</div>
+ <h2>ذكر مختار</h2><div class="card" id="dailyCard"></div>
+</section>
+<section id="library" class="hidden">
+ <h2>المكتبة الإسلامية</h2>
+ <input id="search" placeholder="ابحث في الأذكار والأدعية..." oninput="renderLibrary()">
+ <select id="filter" onchange="renderLibrary()"><option value="الكل">كل الأقسام</option><option>أذكار الصباح والمساء</option><option>أذكار يومية</option><option>أدعية</option><option>أحاديث</option><option>آيات</option></select>
+ <div id="libraryList"></div>
+</section>
+<section id="posts" class="hidden">
+ <h2>منشوراتي الخاصة</h2>
+ <div class="card"><label>عنوان المنشور (اختياري)</label><input id="postTitle" placeholder="مثلاً: تذكير اليوم"><label>نص المنشور</label><textarea id="postText" placeholder="اكتب الذكر أو الدعاء أو التذكير..."></textarea><button class="primary" onclick="addPost()">حفظ المنشور</button></div>
+ <div id="myPosts"></div>
+</section>
+<section id="schedule" class="hidden">
+ <h2>جدولة النشر</h2>
+ <div class="notice">يمكنك حفظ جدولك هنا كتذكير وتنظيم. النسخة الحالية لا تنشر إلى فيسبوك تلقائياً ولا ترسل إشعارات في الخلفية.</div>
+ <div class="card"><label>الصفحة أو الحساب المستهدف (للتنظيم فقط)</label><input id="targetPage" placeholder="مثلاً: إذاعة البيان"><label>نوع المحتوى</label><select id="scheduleType"><option>أذكار الصباح والمساء</option><option>أذكار يومية</option><option>أدعية</option><option>أحاديث</option><option>آيات</option><option>منشوراتي الخاصة</option></select><label>وقت النشر</label><input type="time" id="scheduleTime" value="08:00"><label>أيام النشر</label><select id="scheduleDays"><option>كل يوم</option><option>أيام الأسبوع</option><option>الجمعة فقط</option><option>السبت فقط</option></select><button class="primary" onclick="addSchedule()">حفظ الموعد</button></div>
+ <div id="scheduleList"></div>
+</section>
+<section id="settings" class="hidden">
+ <h2>الإعدادات والربط</h2>
+ <div class="card"><h3>ربط فيسبوك</h3><p class="muted">سيُضاف الربط الحقيقي بعد تجهيز تطبيق Meta والحصول على الصلاحيات اللازمة. لا تدخل كلمة مرور فيسبوك في هذه النسخة.</p><button class="secondary" disabled>ربط صفحة فيسبوك — غير متاح حالياً</button></div>
+ <div class="card"><h3>النسخ الاحتياطي</h3><p class="muted">احفظ بياناتك في ملف، أو استعد نسخة سابقة على هذا الجهاز.</p><div class="actions"><button class="secondary" onclick="backup()">تصدير نسخة احتياطية</button><button class="secondary" onclick="document.getElementById('restoreFile').click()">استيراد نسخة</button></div><input id="restoreFile" type="file" accept="application/json" class="hidden" onchange="restore(event)"></div>
+ <div class="card"><h3>حول المنصة</h3><p class="muted">وذكّر — نسخة أولية مجانية. بيانات هذه النسخة تحفظ في متصفح جهازك فقط. عند مسح بيانات المتصفح قد تفقدها؛ احتفظ بنسخة احتياطية.</p></div>
+</section>
+<footer>وَذَكِّرْ • تذكير بالخير ونشر للمعرفة الموثوقة</footer>
+</main>
+<nav class="tabs">
+ <button class="active" data-tab="home" onclick="showTab('home')"><b>⌂</b>الرئيسية</button>
+ <button data-tab="library" onclick="showTab('library')"><b>۞</b>المكتبة</button>
+ <button data-tab="posts" onclick="showTab('posts')"><b>＋</b>منشوراتي</button>
+ <button data-tab="schedule" onclick="showTab('schedule')"><b>◷</b>الجدولة</button>
+ <button data-tab="settings" onclick="showTab('settings')"><b>⚙</b>الإعدادات</button>
+</nav>
+<script>
+const seed=[
+{cat:"أذكار الصباح والمساء",text:"أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير.",source:"ذكر من أذكار الصباح",kind:"ذكر"},
+{cat:"أذكار الصباح والمساء",text:"اللهم بك أصبحنا، وبك أمسينا، وبك نحيا، وبك نموت، وإليك النشور.",source:"يقال صباحاً",kind:"ذكر"},
+{cat:"أذكار الصباح والمساء",text:"أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير.",source:"ذكر من أذكار المساء",kind:"ذكر"},
+{cat:"أذكار يومية",text:"بسم الله، توكلت على الله، ولا حول ولا قوة إلا بالله.",source:"ذكر الخروج من المنزل",kind:"ذكر"},
+{cat:"أذكار يومية",text:"اللهم إني أسألك العفو والعافية في الدنيا والآخرة.",source:"دعاء مأثور",kind:"دعاء"},
+{cat:"أدعية",text:"ربنا آتنا في الدنيا حسنة وفي الآخرة حسنة وقنا عذاب النار.",source:"سورة البقرة، الآية 201",kind:"دعاء"},
+{cat:"أدعية",text:"رب اشرح لي صدري ويسر لي أمري.",source:"سورة طه، الآيتان 25-26",kind:"دعاء"},
+{cat:"آيات",text:"فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ",source:"سورة البقرة، الآية 152",kind:"قرآن"},
+{cat:"آيات",text:"أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ",source:"سورة الرعد، الآية 28",kind:"قرآن"},
+{cat:"أحاديث",text:"إنما الأعمال بالنيات، وإنما لكل امرئ ما نوى.",source:"صحيح البخاري وصحيح مسلم",kind:"حديث"},
+{cat:"أحاديث",text:"الكلمة الطيبة صدقة.",source:"صحيح البخاري وصحيح مسلم",kind:"حديث"},
+{cat:"أحاديث",text:"من لا يَرحم لا يُرحم.",source:"صحيح البخاري وصحيح مسلم",kind:"حديث"}
+];
+let data=JSON.parse(localStorage.getItem('wazkr_data')||'null')||{mine:[],schedules:[]};
+function save(){localStorage.setItem('wazkr_data',JSON.stringify(data));updateCounts()}
+function updateCounts(){document.getElementById('countContent').textContent=seed.length;document.getElementById('countMine').textContent=data.mine.length;document.getElementById('countSchedule').textContent=data.schedules.length}
+function showTab(id){document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));if(id==='library')renderLibrary();if(id==='posts')renderPosts();if(id==='schedule')renderSchedules();window.scrollTo(0,0)}
+function cardHTML(x){return `<div class="item"><span class="tag">${esc(x.cat||x.kind||'منشور')}</span><p class="quote">${esc(x.text)}</p><div class="source">${esc(x.source||'')}</div><div class="actions"><button class="secondary" onclick="copyText(${JSON.stringify(x.text).replace(/</g,'\\u003c')})">نسخ النص</button><button class="secondary" onclick="useAsPost(${JSON.stringify(x.text).replace(/</g,'\\u003c')})">إضافة لمنشوراتي</button></div></div>`}
+function renderLibrary(){let q=(document.getElementById('search').value||'').trim();let f=document.getElementById('filter').value;let arr=seed.filter(x=>(f==='الكل'||x.cat===f)&&(!q||x.text.includes(q)||x.source.includes(q)));document.getElementById('libraryList').innerHTML=arr.length?arr.map(cardHTML).join(''):'<div class="card muted">لا توجد نتائج.</div>'}
+function addPost(){let t=document.getElementById('postText').value.trim();if(!t){alert('اكتب نص المنشور أولاً');return}data.mine.unshift({title:document.getElementById('postTitle').value.trim(),text:t,created:new Date().toLocaleString('ar')});save();document.getElementById('postTitle').value='';document.getElementById('postText').value='';renderPosts();alert('تم حفظ المنشور على هذا الجهاز')}
+function useAsPost(t){document.getElementById('postText').value=t;showTab('posts')}
+function renderPosts(){let el=document.getElementById('myPosts');el.innerHTML=data.mine.length?data.mine.map((p,i)=>`<div class="card"><b>${esc(p.title||'منشور بدون عنوان')}</b><p class="quote">${esc(p.text)}</p><div class="source">${esc(p.created||'')}</div><div class="actions"><button class="secondary" onclick="copyText(${JSON.stringify(p.text).replace(/</g,'\\u003c')})">نسخ</button><button class="danger" onclick="deletePost(${i})">حذف</button></div></div>`).join(''):'<div class="card muted">لم تضف منشورات بعد.</div>'}
+function deletePost(i){if(confirm('حذف هذا المنشور؟')){data.mine.splice(i,1);save();renderPosts()}}
+function addSchedule(){let time=document.getElementById('scheduleTime').value;if(!time){alert('حدد وقت النشر');return}data.schedules.push({page:document.getElementById('targetPage').value.trim(),type:document.getElementById('scheduleType').value,time,days:document.getElementById('scheduleDays').value});save();renderSchedules();alert('تم حفظ الموعد. هذا جدول تنظيمي وليس نشراً تلقائياً.')}
+function renderSchedules(){let el=document.getElementById('scheduleList');el.innerHTML=data.schedules.length?data.schedules.map((s,i)=>`<div class="card"><div class="row between"><b>${esc(s.time)}</b><button class="danger" onclick="deleteSchedule(${i})">حذف</button></div><div class="muted">${esc(s.type)} • ${esc(s.days)}${s.page?' • '+esc(s.page):''}</div></div>`).join(''):'<div class="card muted">لا توجد مواعيد محفوظة.</div>'}
+function deleteSchedule(i){data.schedules.splice(i,1);save();renderSchedules()}
+function copyText(t){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(()=>alert('تم نسخ النص')).catch(()=>alert(t))}else{alert(t)}}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function backup(){let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='wazkr-backup.json';a.click();URL.revokeObjectURL(a.href)}
+function restore(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.mine)||!Array.isArray(x.schedules))throw 0;data=x;save();alert('تم استيراد النسخة الاحتياطية')}catch(_){alert('الملف غير صالح')}};r.readAsText(f)}
+document.getElementById('dailyCard').innerHTML=cardHTML(seed[0]);updateCounts();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>
