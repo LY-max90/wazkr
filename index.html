@@ -67,7 +67,7 @@ footer{text-align:center;color:#99a39d;font-size:10px;padding:16px}
 </section>
 <section id="settings" class="hidden">
  <h2>الإعدادات والربط</h2>
- <div class="card"><h3>ربط فيسبوك</h3><p class="muted">سيُضاف الربط الحقيقي بعد تجهيز تطبيق Meta والحصول على الصلاحيات اللازمة. لا تدخل كلمة مرور فيسبوك في هذه النسخة.</p><button class="secondary" disabled>ربط صفحة فيسبوك — غير متاح حالياً</button></div>
+ <div class="card"><h3>المزامنة السحابية</h3><p class="muted">اربط بياناتك بقاعدة وَذَكِّرْ الخاصة. أدخل مفتاح الدخول الذي زودناك به، وسيتم حفظ منشوراتك ومواعيدك في الخادم.</p><label>مفتاح الدخول الخاص</label><input id="cloudKey" type="password" autocomplete="off" placeholder="أدخل مفتاح الدخول"><button class="primary" onclick="connectCloud()">ربط ومزامنة البيانات</button><p id="cloudStatus" class="muted">البيانات محفوظة محلياً إلى حين الربط.</p></div>\n <div class="card"><h3>ربط فيسبوك</h3><p class="muted">سيُضاف الربط الحقيقي بعد تجهيز تطبيق Meta والحصول على الصلاحيات اللازمة. لا تدخل كلمة مرور فيسبوك في هذه النسخة.</p><button class="secondary" disabled>ربط صفحة فيسبوك — غير متاح حالياً</button></div>
  <div class="card"><h3>النسخ الاحتياطي</h3><p class="muted">احفظ بياناتك في ملف، أو استعد نسخة سابقة على هذا الجهاز.</p><div class="actions"><button class="secondary" onclick="backup()">تصدير نسخة احتياطية</button><button class="secondary" onclick="document.getElementById('restoreFile').click()">استيراد نسخة</button></div><input id="restoreFile" type="file" accept="application/json" class="hidden" onchange="restore(event)"></div>
  <div class="card"><h3>حول المنصة</h3><p class="muted">وذكّر — نسخة أولية مجانية. بيانات هذه النسخة تحفظ في متصفح جهازك فقط. عند مسح بيانات المتصفح قد تفقدها؛ احتفظ بنسخة احتياطية.</p></div>
 </section>
