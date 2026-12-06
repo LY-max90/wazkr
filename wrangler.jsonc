@@ -1,7 +1,14 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "wazkr-api",
+  "name": "wazkr",
   "main": "src/index.js",
   "compatibility_date": "2026-12-06",
-  "workers_dev": true
+  "workers_dev": true,
+  "d1_databases": [
+    {
+      "binding": "WAZKR_DB",
+      "database_name": "wazkr_data",
+      "database_id": "fbe2d6d4-51d2-417f-ac1a-4b97a7e9ca55"
+    }
+  ]
 }
