@@ -1,80 +1,26 @@
-const ORIGIN = "https://ly-max90.github.io";
-const headers = {
-  "content-type": "application/json; charset=utf-8",
-  "access-control-allow-origin": ORIGIN,
-  "access-control-allow-methods": "GET,POST,OPTIONS",
-  "access-control-allow-headers": "Content-Type, Authorization",
-  "cache-control": "no-store"
-};
-const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers });
-const fail = (error, status = 400) => json({ ok: false, error }, status);
-
-export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-    if (request.method === "OPTIONS") return new Response(null, { headers });
-    if (url.pathname === "/api/health" && request.method === "GET") {
-      try {
-        await env.WAZKR_DB.prepare("SELECT 1 AS connected").first();
-        return json({ ok: true, service: "wazkr-api", database: true, message: "خادم وَذَكِّرْ وقاعدة البيانات يعملان" });
-      } catch {
-        return json({ ok: false, service: "wazkr-api", database: false, message: "تعذر الاتصال بقاعدة البيانات" }, 503);
-      }
-    }
-    if (!url.pathname.startsWith("/api/")) return fail("المسار غير موجود", 404);
-    const auth = request.headers.get("Authorization") || "";
-    if (!env.WAZKR_ADMIN_KEY || auth !== `Bearer ${env.WAZKR_ADMIN_KEY}`) return fail("مفتاح الدخول غير صحيح", 401);
-
-    if (url.pathname === "/api/data" && request.method === "GET") {
-      try {
-        const [posts, schedules] = await Promise.all([
-          env.WAZKR_DB.prepare("SELECT id,title,content,created_at,updated_at FROM posts ORDER BY created_at DESC").all(),
-          env.WAZKR_DB.prepare("SELECT id,page,content_type,publish_time,publish_days,enabled,created_at FROM schedules ORDER BY created_at DESC").all()
-        ]);
-        return json({
-          ok: true,
-          data: {
-            mine: (posts.results || []).map(p => ({ id:p.id, title:p.title, text:p.content, created:p.created_at })),
-            schedules: (schedules.results || []).map(s => ({ id:s.id, page:s.page, type:s.content_type, time:s.publish_time, days:s.publish_days, enabled:!!s.enabled }))
-          }
-        });
-      } catch {
-        return fail("تعذر قراءة البيانات من قاعدة البيانات", 500);
-      }
-    }
-
-    if (url.pathname === "/api/sync" && request.method === "POST") {
-      let body;
-      try { body = await request.json(); } catch { return fail("بيانات الطلب غير صالحة"); }
-      const mine = body?.mine;
-      const schedules = body?.schedules;
-      if (!Array.isArray(mine) || !Array.isArray(schedules) || mine.length > 500 || schedules.length > 500) return fail("قائمة البيانات غير صالحة أو أكبر من الحد المسموح");
-      for (const p of mine) {
-        if (!p || typeof p.id !== "string" || typeof p.text !== "string" || p.text.length > 10000) return fail("يوجد منشور غير صالح");
-      }
-      for (const s of schedules) {
-        if (!s || typeof s.id !== "string" || typeof s.type !== "string" || typeof s.time !== "string") return fail("يوجد موعد غير صالح");
-      }
-      try {
-        const now = new Date().toISOString();
-        const statements = [
-          env.WAZKR_DB.prepare("DELETE FROM posts"),
-          env.WAZKR_DB.prepare("DELETE FROM schedules")
-        ];
-        for (const p of mine) statements.push(
-          env.WAZKR_DB.prepare("INSERT INTO posts (id,title,content,created_at,updated_at) VALUES (?,?,?,?,?)")
-            .bind(p.id, String(p.title || "").slice(0,200), p.text, String(p.created || now), now)
-        );
-        for (const s of schedules) statements.push(
-          env.WAZKR_DB.prepare("INSERT INTO schedules (id,page,content_type,publish_time,publish_days,enabled,created_at) VALUES (?,?,?,?,?,?,?)")
-            .bind(s.id, String(s.page || "").slice(0,200), String(s.type).slice(0,100), s.time, String(s.days || "كل يوم").slice(0,100), s.enabled === false ? 0 : 1, now)
-        );
-        await env.WAZKR_DB.batch(statements);
-        return json({ ok: true, saved: { posts: mine.length, schedules: schedules.length } });
-      } catch {
-        return fail("تعذر حفظ البيانات في قاعدة البيانات", 500);
-      }
-    }
-    return fail("المسار غير موجود", 404);
-  }
-};
+const ORIGIN="https://ly-max90.github.io", SITE=ORIGIN+"/wazkr/", PAGE_ID="1573923789128045", GRAPH="https://graph.facebook.com/v27.0";
+const headers={"content-type":"application/json; charset=utf-8","access-control-allow-origin":ORIGIN,"access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":"Content-Type, Authorization","cache-control":"no-store"};
+const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
+const fail=(error,status=400)=>json({ok:false,error},status);
+const redirect=url=>Response.redirect(url,302);
+const b64=x=>btoa(String.fromCharCode(...new Uint8Array(x)));
+const unb64=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
+const redirectUri="https://wazkr.abdozero1990.workers.dev/api/auth/facebook/callback";
+const newState=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,"0")).join("");
+async function keyFor(secret){const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("wazkr-facebook-token-v1:"+secret));return crypto.subtle.importKey("raw",d,"AES-GCM",false,["encrypt","decrypt"])}
+async function encryptToken(token,secret){const iv=crypto.getRandomValues(new Uint8Array(12)),key=await keyFor(secret),cipher=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(token));return{cipher:b64(cipher),iv:b64(iv)}}
+async function decryptToken(cipher,iv,secret){const key=await keyFor(secret),plain=await crypto.subtle.decrypt({name:"AES-GCM",iv},key,unb64(cipher));return new TextDecoder().decode(plain)}
+async function graph(path,params={},method="GET"){let target=new URL(GRAPH+path),opts={method};if(method==="GET"){for(const[k,v]of Object.entries(params))target.searchParams.set(k,v)}else{opts.headers={"content-type":"application/x-www-form-urlencoded"};opts.body=new URLSearchParams(params)}const r=await fetch(target,opts),d=await r.json();if(!r.ok||d.error)throw new Error(d.error?.message||"تعذر الاتصال بفيسبوك");return d}
+const resultPage=(kind,msg)=>redirect(SITE+"?facebook="+encodeURIComponent(kind)+"&message="+encodeURIComponent(msg));
+export default {async fetch(request,env){
+ const u=new URL(request.url);if(request.method==="OPTIONS")return new Response(null,{headers});
+ if(u.pathname==="/api/health"&&request.method==="GET"){try{await env.WAZKR_DB.prepare("SELECT 1").first();return json({ok:true,service:"wazkr-api",database:true,message:"خادم وَذَكِّرْ وقاعدة البيانات يعملان"})}catch{return json({ok:false,database:false},503)}}
+ if(u.pathname==="/api/auth/facebook/start"&&request.method==="GET"){if(!env.META_APP_ID||!env.META_APP_SECRET)return fail("إعدادات Meta السرية لم تكتمل على الخادم",503);const state=newState();await env.WAZKR_DB.prepare("INSERT INTO facebook_oauth_states(state,created_at) VALUES(?,?)").bind(state,Math.floor(Date.now()/1000)).run();const a=new URL("https://www.facebook.com/v27.0/dialog/oauth");a.searchParams.set("client_id",env.META_APP_ID);a.searchParams.set("redirect_uri",redirectUri);a.searchParams.set("state",state);a.searchParams.set("response_type","code");a.searchParams.set("scope","pages_show_list,pages_read_engagement,pages_manage_posts");return redirect(a.toString())}
+ if(u.pathname==="/api/auth/facebook/callback"&&request.method==="GET"){const code=u.searchParams.get("code"),state=u.searchParams.get("state");if(!code||!state||!env.META_APP_ID||!env.META_APP_SECRET)return resultPage("error","لم تكتمل موافقة فيسبوك أو إعدادات Meta.");const saved=await env.WAZKR_DB.prepare("SELECT created_at FROM facebook_oauth_states WHERE state=?").bind(state).first();await env.WAZKR_DB.prepare("DELETE FROM facebook_oauth_states WHERE state=?").bind(state).run();if(!saved||Date.now()/1000-saved.created_at>600)return resultPage("error","انتهت صلاحية محاولة الربط. أعد المحاولة.");try{const short=await graph("/oauth/access_token",{client_id:env.META_APP_ID,client_secret:env.META_APP_SECRET,redirect_uri:redirectUri,code});const long=await graph("/oauth/access_token",{grant_type:"fb_exchange_token",client_id:env.META_APP_ID,client_secret:env.META_APP_SECRET,fb_exchange_token:short.access_token});const pages=await graph("/me/accounts",{fields:"id,name,access_token",limit:"100",access_token:long.access_token});const p=(pages.data||[]).find(x=>x.id===PAGE_ID);if(!p?.access_token)return resultPage("error","لم نعثر على صفحة وَذَكِّرْ ضمن الصفحات المسموح بها.");const t=await encryptToken(p.access_token,env.META_APP_SECRET);await env.WAZKR_DB.prepare("INSERT INTO facebook_connection(id,page_id,page_name,token_cipher,token_iv,connected_at) VALUES(1,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET page_id=excluded.page_id,page_name=excluded.page_name,token_cipher=excluded.token_cipher,token_iv=excluded.token_iv,connected_at=excluded.connected_at").bind(p.id,p.name,t.cipher,t.iv,new Date().toISOString()).run();return resultPage("connected","تم ربط صفحة وَذَكِّرْ بنجاح.")}catch(e){return resultPage("error",e.message||"فشل إكمال الربط")}}
+ if(!u.pathname.startsWith("/api/"))return fail("المسار غير موجود",404);const auth=request.headers.get("Authorization")||"";if(!env.WAZKR_ADMIN_KEY||auth!=="Bearer "+env.WAZKR_ADMIN_KEY)return fail("مفتاح الدخول غير صحيح",401);
+ if(u.pathname==="/api/data"&&request.method==="GET"){try{const[p,s]=await Promise.all([env.WAZKR_DB.prepare("SELECT id,title,content,created_at FROM posts ORDER BY created_at DESC").all(),env.WAZKR_DB.prepare("SELECT id,page,content_type,publish_time,publish_days,enabled FROM schedules ORDER BY created_at DESC").all()]);return json({ok:true,data:{mine:(p.results||[]).map(x=>({id:x.id,title:x.title,text:x.content,created:x.created_at})),schedules:(s.results||[]).map(x=>({id:x.id,page:x.page,type:x.content_type,time:x.publish_time,days:x.publish_days,enabled:!!x.enabled}))}})}catch{return fail("تعذر قراءة البيانات",500)}}
+ if(u.pathname==="/api/sync"&&request.method==="POST"){let b;try{b=await request.json()}catch{return fail("بيانات الطلب غير صالحة")}const m=b?.mine,s=b?.schedules;if(!Array.isArray(m)||!Array.isArray(s)||m.length>500||s.length>500)return fail("قائمة البيانات غير صالحة");for(const p of m)if(!p||typeof p.id!=="string"||typeof p.text!=="string"||p.text.length>10000)return fail("منشور غير صالح");for(const x of s)if(!x||typeof x.id!=="string"||typeof x.type!=="string"||typeof x.time!=="string")return fail("موعد غير صالح");try{const now=new Date().toISOString(),q=[];for(const p of m)q.push(env.WAZKR_DB.prepare("INSERT INTO posts(id,title,content,created_at,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,content=excluded.content,updated_at=excluded.updated_at").bind(p.id,String(p.title||"").slice(0,200),p.text,String(p.created||now),now));for(const x of s)q.push(env.WAZKR_DB.prepare("INSERT INTO schedules(id,page,content_type,publish_time,publish_days,enabled,created_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET page=excluded.page,content_type=excluded.content_type,publish_time=excluded.publish_time,publish_days=excluded.publish_days,enabled=excluded.enabled").bind(x.id,String(x.page||"").slice(0,200),String(x.type).slice(0,100),x.time,String(x.days||"كل يوم").slice(0,100),x.enabled===false?0:1,now));if(q.length)await env.WAZKR_DB.batch(q);return json({ok:true,merged:{posts:m.length,schedules:s.length}})}catch{return fail("تعذر حفظ البيانات",500)}}
+ if(u.pathname==="/api/facebook/status"&&request.method==="GET"){const x=await env.WAZKR_DB.prepare("SELECT page_id,page_name,connected_at FROM facebook_connection WHERE id=1").first();return json({ok:true,connected:!!x,page:x?{id:x.page_id,name:x.page_name,connected_at:x.connected_at}:null})}
+ if(u.pathname==="/api/facebook/publish"&&request.method==="POST"){let b;try{b=await request.json()}catch{return fail("بيانات المنشور غير صالحة")}const message=typeof b?.message==="string"?b.message.trim():"";if(!message||message.length>5000)return fail("اكتب نصاً لا يتجاوز 5000 حرف");const x=await env.WAZKR_DB.prepare("SELECT page_id,token_cipher,token_iv FROM facebook_connection WHERE id=1").first();if(!x)return fail("اربط صفحة فيسبوك أولاً",409);try{const token=await decryptToken(x.token_cipher,x.token_iv,env.META_APP_SECRET),posted=await graph("/"+x.page_id+"/feed",{message,access_token:token},"POST");return json({ok:true,post_id:posted.id})}catch(e){return fail(e.message||"فشل النشر",502)}}
+ return fail("المسار غير موجود",404)
+}};
