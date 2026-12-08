@@ -125,6 +125,7 @@ function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function backup(){let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='wazkr-backup.json';a.click();URL.revokeObjectURL(a.href)}
 function restore(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.mine)||!Array.isArray(x.schedules))throw 0;data=x;save();alert('تم استيراد النسخة الاحتياطية')}catch(_){alert('الملف غير صالح')}};r.readAsText(f)}
 document.getElementById('dailyCard').innerHTML=cardHTML(seed[0]);updateCounts();
+document.getElementById('cloudKey').value=apiKey;
 const fbParams=new URLSearchParams(location.search);if(fbParams.has('facebook')){const kind=fbParams.get('facebook'),msg=fbParams.get('message')||'';showTab('settings');setTimeout(()=>{const el=document.getElementById('facebookStatus');if(el)el.textContent=msg||(kind==='connected'?'تم ربط فيسبوك.':'تعذر ربط فيسبوك.');refreshFacebookStatus()},0);history.replaceState({},'',location.pathname)}
 
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
