@@ -109,27 +109,42 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void scheduleFacebookPost(String id, String postText, String time, String days, String title) {
             if (id == null || postText == null || postText.trim().isEmpty() || time == null) return;
             runOnUiThread(() -> {
+                MainActivity.scheduleFacebookPost(MainActivity.this, id, postText, time,
+                    days == null ? "كل يوم" : days, title == null ? "تذكير من وَذَكِّرْ" : title);
                 if (Build.VERSION.SDK_INT >= 33 &&
                     checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                     requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 7401);
+                } else {
+                    requestExactAlarmAccess();
                 }
-                if (Build.VERSION.SDK_INT >= 31) {
-                    AlarmManager alarms = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
-                    if (alarms != null && !alarms.canScheduleExactAlarms()) {
-                        try {
-                            Intent settings = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
-                            settings.setData(Uri.parse("package:" + getPackageName()));
-                            startActivity(settings);
-                        } catch (Exception ignored) { }
-                    }
-                }
-                MainActivity.scheduleFacebookPost(MainActivity.this, id, postText, time,
-                    days == null ? "كل يوم" : days, title == null ? "تذكير من وَذَكِّرْ" : title);
             });
         }
         @JavascriptInterface public void cancelFacebookSchedule(String id) {
             if (id != null) runOnUiThread(() -> MainActivity.cancelFacebookSchedule(MainActivity.this, id));
         }
+    }
+
+    private void requestExactAlarmAccess() {
+        if (Build.VERSION.SDK_INT >= 31) {
+            AlarmManager alarms = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+            if (alarms != null && !alarms.canScheduleExactAlarms()) {
+                try {
+                    Intent settings = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
+                    settings.setData(Uri.parse("package:" + getPackageName()));
+                    startActivity(settings);
+                } catch (Exception ignored) { }
+            }
+        }
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 7401) requestExactAlarmAccess();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        rescheduleSavedSchedules(this);
     }
 
     public static void scheduleFacebookPost(Context context, String id, String postText, String time, String days, String title) {
