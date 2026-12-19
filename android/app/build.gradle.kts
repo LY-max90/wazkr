@@ -8,7 +8,7 @@ android {
         applicationId = "ly.max90.wazkr.next"
         minSdk = 23
         targetSdk = 35
-        versionCode = 17
-        versionName = "1.3.4"
+        versionCode = 18
+        versionName = "1.3.5"
     }
 }
