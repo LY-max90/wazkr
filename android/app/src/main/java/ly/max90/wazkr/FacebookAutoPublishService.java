@@ -13,33 +13,28 @@ public class FacebookAutoPublishService extends AccessibilityService {
     private long lastAttempt = 0;
 
     @Override public void onAccessibilityEvent(AccessibilityEvent event) {
-        if (event == null || handled) return;
+        if (event == null) return;
         if (!getPackageName().equals(String.valueOf(event.getPackageName()))) return;
 
         SharedPreferences prefs = getSharedPreferences("wazkr_auto", MODE_PRIVATE);
-        if (!prefs.getBoolean("armed", false)) return;
+        if (!prefs.getBoolean("armed", false)) {
+            // Allow the next scheduled/manual post after a previous successful click.
+            handled = false;
+            return;
+        }
+        if (handled) return;
 
         long now = System.currentTimeMillis();
-        if (now - lastAttempt < 350) return;
+        if (now - lastAttempt < 300) return;
         lastAttempt = now;
 
         AccessibilityNodeInfo root = getRootInActiveWindow();
         if (root == null) return;
 
-        AccessibilityNodeInfo target = findPublishButton(root);
+        AccessibilityNodeInfo target = findClickablePublishButton(root);
         if (target == null) return;
 
-        // The label can be exposed on a non-clickable child. Walk upward
-        // to the actual button surface before attempting the click.
-        AccessibilityNodeInfo clickable = target;
-        for (int depth = 0; clickable != null && depth < 10; depth++) {
-            if (clickable.isClickable() && clickable.isEnabled()) break;
-            clickable = clickable.getParent();
-        }
-
-        if (clickable == null || !clickable.isClickable() || !clickable.isEnabled()) return;
-
-        boolean clicked = clickable.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+        boolean clicked = target.performAction(AccessibilityNodeInfo.ACTION_CLICK);
         if (clicked) {
             handled = true;
             prefs.edit().putBoolean("armed", false).apply();
@@ -47,7 +42,7 @@ public class FacebookAutoPublishService extends AccessibilityService {
         }
     }
 
-    private AccessibilityNodeInfo findPublishButton(AccessibilityNodeInfo node) {
+    private AccessibilityNodeInfo findClickablePublishButton(AccessibilityNodeInfo node) {
         if (node == null || !node.isVisibleToUser()) return null;
 
         CharSequence textValue = node.getText();
@@ -60,10 +55,18 @@ public class FacebookAutoPublishService extends AccessibilityService {
         boolean publishLabel = isPublishLabel(text) || isPublishLabel(desc)
                 || id.contains("publish") || id.contains("post_button");
 
-        if (publishLabel && node.isEnabled()) return node;
+        if (publishLabel && node.isEnabled()) {
+            AccessibilityNodeInfo clickable = node;
+            for (int depth = 0; clickable != null && depth < 10; depth++) {
+                if (clickable.isClickable() && clickable.isEnabled()) return clickable;
+                clickable = clickable.getParent();
+            }
+        }
 
+        // Do not stop at the first matching text node: another matching node
+        // may have a clickable parent that represents the actual Publish button.
         for (int i = 0; i < node.getChildCount(); i++) {
-            AccessibilityNodeInfo found = findPublishButton(node.getChild(i));
+            AccessibilityNodeInfo found = findClickablePublishButton(node.getChild(i));
             if (found != null) return found;
         }
         return null;
