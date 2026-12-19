@@ -1,14 +1,19 @@
 package ly.max90.wazkr;
 
+import android.Manifest;
 import android.app.Activity;
+import android.app.AlarmManager;
+import android.app.PendingIntent;
 import android.content.Intent;
 import android.content.ClipboardManager;
 import android.content.ClipData;
 import android.content.Context;
-import android.widget.Toast;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
@@ -17,10 +22,17 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.webkit.WebResourceRequest;
 import android.widget.FrameLayout;
+import android.widget.Toast;
+
+import org.json.JSONObject;
+
+import java.util.Calendar;
+import java.util.Map;
 
 public class MainActivity extends Activity {
     private WebView webView;
     private static final String HOME = "https://ly-max90.github.io/wazkr/";
+    private static final String SCHEDULE_PREFS = "wazkr_schedules";
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -94,6 +106,113 @@ public class MainActivity extends Activity {
                 startActivity(intent);
             });
         }
+        @JavascriptInterface public void scheduleFacebookPost(String id, String postText, String time, String days, String title) {
+            if (id == null || postText == null || postText.trim().isEmpty() || time == null) return;
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 33 &&
+                    checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 7401);
+                }
+                if (Build.VERSION.SDK_INT >= 31) {
+                    AlarmManager alarms = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+                    if (alarms != null && !alarms.canScheduleExactAlarms()) {
+                        try {
+                            Intent settings = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
+                            settings.setData(Uri.parse("package:" + getPackageName()));
+                            startActivity(settings);
+                        } catch (Exception ignored) { }
+                    }
+                }
+                MainActivity.scheduleFacebookPost(MainActivity.this, id, postText, time,
+                    days == null ? "كل يوم" : days, title == null ? "تذكير من وَذَكِّرْ" : title);
+            });
+        }
+        @JavascriptInterface public void cancelFacebookSchedule(String id) {
+            if (id != null) runOnUiThread(() -> MainActivity.cancelFacebookSchedule(MainActivity.this, id));
+        }
+    }
+
+    public static void scheduleFacebookPost(Context context, String id, String postText, String time, String days, String title) {
+        try {
+            JSONObject saved = new JSONObject();
+            saved.put("id", id);
+            saved.put("text", postText);
+            saved.put("time", time);
+            saved.put("days", days);
+            saved.put("title", title);
+            context.getSharedPreferences(SCHEDULE_PREFS, Context.MODE_PRIVATE)
+                .edit().putString("schedule_" + id, saved.toString()).apply();
+
+            int requestCode = id.hashCode();
+            Intent intent = new Intent(context, AlarmReceiver.class);
+            intent.putExtra("schedule_id", id);
+            intent.putExtra("post_text", postText);
+            intent.putExtra("post_title", title);
+            PendingIntent pending = PendingIntent.getBroadcast(context, requestCode, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+            if (alarms == null) return;
+            long triggerAt = nextTriggerMillis(time, days);
+            if (Build.VERSION.SDK_INT >= 31 && alarms.canScheduleExactAlarms()) {
+                alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending);
+            } else {
+                alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending);
+            }
+        } catch (Exception ignored) { }
+    }
+
+    public static void cancelFacebookSchedule(Context context, String id) {
+        if (id == null) return;
+        Intent intent = new Intent(context, AlarmReceiver.class);
+        PendingIntent pending = PendingIntent.getBroadcast(context, id.hashCode(), intent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (alarms != null) alarms.cancel(pending);
+        context.getSharedPreferences(SCHEDULE_PREFS, Context.MODE_PRIVATE)
+            .edit().remove("schedule_" + id).apply();
+    }
+
+    public static void rescheduleSavedSchedule(Context context, String id) {
+        String raw = context.getSharedPreferences(SCHEDULE_PREFS, Context.MODE_PRIVATE)
+            .getString("schedule_" + id, null);
+        if (raw == null) return;
+        try {
+            JSONObject item = new JSONObject(raw);
+            scheduleFacebookPost(context, id, item.getString("text"), item.getString("time"),
+                item.optString("days", "كل يوم"), item.optString("title", "تذكير من وَذَكِّرْ"));
+        } catch (Exception ignored) { }
+    }
+
+    public static void rescheduleSavedSchedules(Context context) {
+        Map<String, ?> all = context.getSharedPreferences(SCHEDULE_PREFS, Context.MODE_PRIVATE).getAll();
+        for (String key : all.keySet()) {
+            if (key.startsWith("schedule_")) rescheduleSavedSchedule(context, key.substring("schedule_".length()));
+        }
+    }
+
+    private static long nextTriggerMillis(String time, String days) {
+        String[] parts = time.split(":");
+        int hour = Integer.parseInt(parts[0]);
+        int minute = Integer.parseInt(parts[1]);
+        Calendar now = Calendar.getInstance();
+        Calendar candidate = (Calendar) now.clone();
+        candidate.set(Calendar.SECOND, 0);
+        candidate.set(Calendar.MILLISECOND, 0);
+        candidate.set(Calendar.HOUR_OF_DAY, hour);
+        candidate.set(Calendar.MINUTE, minute);
+        if (!candidate.after(now)) candidate.add(Calendar.DAY_OF_YEAR, 1);
+
+        for (int i = 0; i < 8; i++) {
+            int day = candidate.get(Calendar.DAY_OF_WEEK);
+            boolean match = "كل يوم".equals(days)
+                || ("أيام الأسبوع".equals(days) && day >= Calendar.MONDAY && day <= Calendar.FRIDAY)
+                || ("الجمعة فقط".equals(days) && day == Calendar.FRIDAY)
+                || ("السبت فقط".equals(days) && day == Calendar.SATURDAY);
+            if (match) return candidate.getTimeInMillis();
+            candidate.add(Calendar.DAY_OF_YEAR, 1);
+        }
+        candidate.add(Calendar.DAY_OF_YEAR, 1);
+        return candidate.getTimeInMillis();
     }
 
     @Override protected void onSaveInstanceState(Bundle out) {
