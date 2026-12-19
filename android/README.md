@@ -18,3 +18,5 @@ Open the repository's Actions tab, select **Build Wazkr Android APK**, and choos
 This is the first browser prototype, not an automatic Facebook posting bot. It does not automate clicks, bypass Facebook verification, or transfer login cookies to Cloudflare. Background posting while the phone is off is not implemented. A future posting assistant must be tested carefully and should not store passwords or export session cookies.
 
 Build workflow refreshed after Android SDK setup fix.
+
+SDK package configuration updated.
