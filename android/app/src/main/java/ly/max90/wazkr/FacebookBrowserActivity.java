@@ -190,6 +190,16 @@ public class FacebookBrowserActivity extends Activity {
         browser.loadUrl(url);
     }
 
+    @Override protected void onResume() {
+        super.onResume();
+        String scheduleId = getIntent().getStringExtra("wazkr_schedule_id");
+        if (scheduleId != null && !scheduleId.isEmpty()) {
+            android.app.NotificationManager manager =
+                (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (manager != null) manager.cancel(scheduleId.hashCode());
+        }
+    }
+
     @Override protected void onSaveInstanceState(Bundle out) {
         if (browser != null) browser.saveState(out);
         super.onSaveInstanceState(out);
