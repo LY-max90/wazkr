@@ -114,7 +114,7 @@ public class FacebookBrowserActivity extends Activity {
         pendingPost = getIntent().getStringExtra("wazkr_post_text");
         if (pendingPost == null) pendingPost = "";
         if (!pendingPost.isEmpty()) status.setText("جارٍ فتح محرر المنشور وإدراج النص...");
-        if (state == null) browser.loadUrl(START);
+        if (state == null) browser.loadUrl(pendingPost.isEmpty() ? START : "https://m.facebook.com/composer/");
         else browser.restoreState(state);
     }
 
