@@ -6,4 +6,4 @@
     android:canRetrieveWindowContent="true"
     android:accessibilityFlags="flagReportViewIds|flagRetrieveInteractiveWindows"
     android:description="@string/wazkr_accessibility_description"
-    android:packageNames="ly.max90.wazkr" />
+    android:packageNames="ly.max90.wazkr.next" />
