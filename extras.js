@@ -300,6 +300,7 @@
     const value=document.getElementById("listenText").value.trim();
     if(!value) return alert("أدخل النص أولاً.");
     window.stopWazkr();
+    if(window.AndroidWazkr&&typeof window.AndroidWazkr.speakText==="function"&&window.AndroidWazkr.speakText(value)){setListenStatus("جارٍ الاستماع بصوت الهاتف.");return}
     if("speechSynthesis" in window && typeof SpeechSynthesisUtterance!=="undefined"){
       const voices=speechSynthesis.getVoices();
       const arabicVoice=voices.find(v=>/^ar([_-]|$)/i.test(v.lang));
@@ -315,6 +316,7 @@
     wazkrAudioQueue=splitForSpeech(value);wazkrAudioIndex=0;playOnlineSpeech();
   };
   window.stopWazkr = function(){
+    if(window.AndroidWazkr&&typeof window.AndroidWazkr.stopSpeech==="function")try{window.AndroidWazkr.stopSpeech()}catch(e){}
     if("speechSynthesis" in window)try{speechSynthesis.cancel()}catch(e){}
     if(wazkrAudio){wazkrAudio.pause();wazkrAudio.src="";wazkrAudio=null}
     wazkrAudioQueue=[];wazkrAudioIndex=0;setListenStatus("تم إيقاف القراءة.");
