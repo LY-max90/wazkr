@@ -126,7 +126,7 @@ public class FacebookBrowserActivity extends Activity {
             + "return 'READY';"
             + "})()";
         browser.evaluateJavascript(js, value -> {
-            if ("\\"READY\\"".equals(value)) {
+            if ("READY".equals(value) || "\"READY\"".equals(value)) {
                 status.setText("أُدرج النص. راجعه ثم اضغط نشر بنفسك داخل فيسبوك.");
                 pendingPost = "";
             } else {
