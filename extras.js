@@ -24,9 +24,7 @@
       <label>التوقيع</label><input id="posterSign" value="وَذَكِّرْ">
       <button class="primary" onclick="makePoster()">إنشاء الصورة وحفظها</button>
       <canvas id="posterCanvas" width="1080" height="1080" class="hidden"></canvas>
-    </div>
-    <div class="card"><h3>الاستماع إلى النصوص</h3><p class="muted">تعمل القراءة فقط عند توفر صوت عربي رجالي واضح في محرك الهاتف. لن يتم تشغيل صوت نسائي أو صوت بديل من الإنترنت.</p><textarea id="listenText" placeholder="الصق النص الذي تريد الاستماع إليه"></textarea><div class="actions"><button class="secondary" onclick="listenWazkr()">استمع</button><button class="danger" onclick="stopWazkr()">إيقاف</button></div><p class="mini" id="listenStatus">القراءة متوقفة حتى يتوفر صوت عربي رجالي مثبت على الهاتف.</p></div>
- <div class="card"><h3>مكتبة المصادر</h3><p class="muted">نحرص على ذكر مصدر الآيات والأحاديث. الأقوال المنسوبة للعلماء والشعراء لا تُضاف إلا بعد التحقق من نسبتها ومصدرها.</p><button class="secondary" onclick="showTab('library')">العودة إلى المكتبة</button></div>
+    </div> <div class="card"><h3>مكتبة المصادر</h3><p class="muted">نحرص على ذكر مصدر الآيات والأحاديث. الأقوال المنسوبة للعلماء والشعراء لا تُضاف إلا بعد التحقق من نسبتها ومصدرها.</p><button class="secondary" onclick="showTab('library')">العودة إلى المكتبة</button></div>
   `;
   main.insertBefore(section, document.querySelector("footer"));
 
@@ -247,21 +245,4 @@
     const value=document.getElementById("postText").value.trim();
     if(value && data.mine.some(p=>String(p.text||"").trim()===value)) return alert("هذا النص محفوظ مسبقاً؛ تم منع التكرار.");
     oldAddPost();
-  };
-  function setListenStatus(message){const el=document.getElementById("listenStatus");if(el)el.textContent=message}
-  window.listenWazkr = function(){
-    const value=document.getElementById("listenText").value.trim();
-    if(!value) return alert("اكتب النص أولاً.");
-    window.stopWazkr();
-    if(window.AndroidWazkr&&typeof window.AndroidWazkr.speakText==="function"&&window.AndroidWazkr.speakText(value)){
-      setListenStatus("جارٍ الاستماع بالصوت العربي الرجالي المثبت.");
-      return;
-    }
-    setListenStatus("لم يتم العثور على صوت عربي رجالي مؤكّد ومثبت على هاتفك. أوقفنا القراءة ولن نشغّل صوتاً نسائياً أو بديلاً عبر الإنترنت.");
-  };
-  window.stopWazkr = function(){
-    if(window.AndroidWazkr&&typeof window.AndroidWazkr.stopSpeech==="function")try{window.AndroidWazkr.stopSpeech()}catch(e){}
-    if("speechSynthesis" in window)try{speechSynthesis.cancel()}catch(e){}
-    setListenStatus("تم إيقاف القراءة.");
-  };
-})();
+  };})();
