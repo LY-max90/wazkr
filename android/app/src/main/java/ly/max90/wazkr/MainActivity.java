@@ -2,6 +2,10 @@ package ly.max90.wazkr;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.ClipboardManager;
+import android.content.ClipData;
+import android.content.Context;
+import android.widget.Toast;
 import android.net.Uri;
 import android.graphics.Color;
 import android.os.Bundle;
@@ -71,6 +75,14 @@ public class MainActivity extends Activity {
     }
 
     private final class AppBridge {
+        @JavascriptInterface public void copyText(String value) {
+            if (value == null) return;
+            runOnUiThread(() -> {
+                ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                clipboard.setPrimaryClip(ClipData.newPlainText("وَذَكِّرْ", value));
+                Toast.makeText(MainActivity.this, "تم نسخ النص", Toast.LENGTH_SHORT).show();
+            });
+        }
         @JavascriptInterface public void openFacebookBrowser() {
             runOnUiThread(() -> startActivity(new Intent(MainActivity.this, FacebookBrowserActivity.class)));
         }
