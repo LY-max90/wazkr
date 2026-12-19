@@ -7,6 +7,9 @@ on:
       - "android/**"
       - ".github/workflows/android-apk.yml"
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -33,9 +36,17 @@ jobs:
           chmod 600 android/signing/debug.keystore
       - name: Build debug APK
         run: gradle --no-daemon -p android :app:assembleDebug
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: wazkr-android-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - name: Publish GitHub release for in-app updates
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.3.8
+          name: وَذَكِّرْ 1.3.8
+          body: "إضافة فحص التحديثات وتنزيلها من داخل التطبيق."
+          files: android/app/build/outputs/apk/debug/app-debug.apk
+          fail_on_unmatched_files: true
