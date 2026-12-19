@@ -51,7 +51,7 @@ footer{text-align:center;color:#99a39d;font-size:10px;padding:16px}
 <section id="library" class="hidden">
  <h2>المكتبة الإسلامية</h2>
  <input id="search" placeholder="ابحث في الأذكار والأدعية..." oninput="renderLibrary()">
- <select id="filter" onchange="renderLibrary()"><option value="الكل">كل الأقسام</option><option>أذكار الصباح والمساء</option><option>أذكار يومية</option><option>أدعية</option><option>أحاديث</option><option>آيات</option></select>
+ <select id="filter" onchange="renderLibrary()"><option value="الكل">كل الأقسام</option><option>أذكار الصباح</option><option>أذكار المساء</option><option>أذكار يومية</option><option>أدعية</option><option>أحاديث</option><option>آيات</option></select>
  <div id="libraryList"></div>
 </section>
 <section id="posts" class="hidden">
@@ -62,7 +62,7 @@ footer{text-align:center;color:#99a39d;font-size:10px;padding:16px}
 <section id="schedule" class="hidden">
  <h2>جدولة النشر</h2>
  <div class="notice">يمكنك حفظ جدولك هنا كتذكير وتنظيم. النسخة الحالية لا تنشر إلى فيسبوك تلقائياً ولا ترسل إشعارات في الخلفية.</div>
- <div class="card"><label>الصفحة أو الحساب المستهدف (للتنظيم فقط)</label><input id="targetPage" placeholder="مثلاً: إذاعة البيان"><label>نوع المحتوى</label><select id="scheduleType"><option>أذكار الصباح والمساء</option><option>أذكار يومية</option><option>أدعية</option><option>أحاديث</option><option>آيات</option><option>منشوراتي الخاصة</option></select><label>وقت النشر</label><input type="time" id="scheduleTime" value="08:00"><label>أيام النشر</label><select id="scheduleDays"><option>كل يوم</option><option>أيام الأسبوع</option><option>الجمعة فقط</option><option>السبت فقط</option></select><button class="primary" onclick="addSchedule()">حفظ الموعد</button></div>
+ <div class="card"><label>الصفحة أو الحساب المستهدف (للتنظيم فقط)</label><input id="targetPage" placeholder="مثلاً: إذاعة البيان"><label>نوع المحتوى</label><select id="scheduleType"><option>أذكار الصباح</option><option>أذكار المساء</option><option>أذكار يومية</option><option>أدعية</option><option>أحاديث</option><option>آيات</option><option>منشوراتي الخاصة</option></select><label>وقت النشر</label><input type="time" id="scheduleTime" value="08:00"><label>أيام النشر</label><select id="scheduleDays"><option>كل يوم</option><option>أيام الأسبوع</option><option>الجمعة فقط</option><option>السبت فقط</option></select><button class="primary" onclick="addSchedule()">حفظ الموعد</button></div>
  <div id="scheduleList"></div>
 </section>
 <section id="settings" class="hidden">
@@ -83,9 +83,9 @@ footer{text-align:center;color:#99a39d;font-size:10px;padding:16px}
 </nav>
 <script>
 const seed=[
-{cat:"أذكار الصباح والمساء",text:"أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير.",source:"ذكر من أذكار الصباح",kind:"ذكر"},
-{cat:"أذكار الصباح والمساء",text:"اللهم بك أصبحنا، وبك أمسينا، وبك نحيا، وبك نموت، وإليك النشور.",source:"يقال صباحاً",kind:"ذكر"},
-{cat:"أذكار الصباح والمساء",text:"أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير.",source:"ذكر من أذكار المساء",kind:"ذكر"},
+{cat:"أذكار الصباح",text:"أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير.",source:"ذكر من أذكار الصباح",kind:"ذكر"},
+{cat:"أذكار الصباح",text:"اللهم بك أصبحنا، وبك أمسينا، وبك نحيا، وبك نموت، وإليك النشور.",source:"يقال صباحاً",kind:"ذكر"},
+{cat:"أذكار المساء",text:"أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير.",source:"ذكر من أذكار المساء",kind:"ذكر"},
 {cat:"أذكار يومية",text:"بسم الله، توكلت على الله، ولا حول ولا قوة إلا بالله.",source:"ذكر الخروج من المنزل",kind:"ذكر"},
 {cat:"أذكار يومية",text:"اللهم إني أسألك العفو والعافية في الدنيا والآخرة.",source:"دعاء مأثور",kind:"دعاء"},
 {cat:"أدعية",text:"ربنا آتنا في الدنيا حسنة وفي الآخرة حسنة وقنا عذاب النار.",source:"سورة البقرة، الآية 201",kind:"دعاء"},
