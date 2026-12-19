@@ -46,7 +46,13 @@ footer{text-align:center;color:#99a39d;font-size:10px;padding:16px}
  <h2>مرحباً بك</h2>
  <div class="card"><h3>ابدأ بالتذكير اليوم</h3><p class="muted">تصفّح المكتبة، أضف منشوراتك، ونظّم أوقات النشر التي تريدها.</p><button class="primary" onclick="showTab('library')">تصفح المكتبة الإسلامية</button></div>
  
- <h2>ذكر مختار</h2><div class="card" id="dailyCard"></div>
+ <h2>ذكر مختار</h2><div class="card" id="dailyCard"></div><h2>قصة وعبرة اليوم</h2><div class="card" id="dailyStoryPreview"></div>
+</section>
+<section id="stories" class="hidden">
+ <h2>قصص وعبر من القرآن الكريم</h2>
+ <p class="muted">قصص موجزة مستفادة من الآيات، مع ذكر موضع القصة للرجوع إلى القرآن الكريم.</p>
+ <div id="storiesList"></div>
+ <button class="secondary" style="width:100%;margin:8px 0 18px" onclick="showTab('home')">العودة إلى الرئيسية</button>
 </section>
 <section id="library" class="hidden">
  <h2>المكتبة الإسلامية</h2>
@@ -95,6 +101,11 @@ const seed=[
 {cat:"أحاديث",text:"الكلمة الطيبة صدقة.",source:"صحيح البخاري وصحيح مسلم",kind:"حديث"},
 {cat:"أحاديث",text:"من لا يَرحم لا يُرحم.",source:"صحيح البخاري وصحيح مسلم",kind:"حديث"}
 ];
+const stories=[
+ {title:"أصحاب الجنة",summary:"كان لأصحاب بستان ثمر كثير، فعزموا أن يقطفوا ثمره خفيةً وألا يعطوا المحتاجين منه. فأصاب البستانَ بلاءٌ أهلكه، فلما رأوا ما حدث أقرّوا بظلمهم وسبّحوا ربهم.",lesson:"النعمة تحتاج إلى شكر، ومن الشكر ألا ننسى حق المحتاجين، وألا نغتر بما نملك.",source:"سورة القلم، الآيات 17–33"},
+ {title:"قارون",summary:"آتاه الله مالًا كثيرًا، فبطر ونسب الفضل إلى نفسه، فنصحه قومه أن يطلب الدار الآخرة بما آتاه الله وألا يفسد في الأرض. لكنه استكبر، فخسف الله به وبداره.",lesson:"المال نعمة ومسؤولية، وليس دليلًا على فضل صاحبه. التواضع وشكر الله خير من الكبر والغرور.",source:"سورة القصص، الآيات 76–82"},
+ {title:"فتية أصحاب الكهف",summary:"كانوا فتية آمنوا بربهم وثبتوا على التوحيد، فآواهم الله إلى الكهف، وأنامهم سنين طويلة ثم بعثهم؛ لتظهر قدرته ورحمته.",lesson:"الثبات على الحق يحتاج إلى شجاعة، وصحبة الصالحين عون، والله يحفظ من صدق في إيمانه.",source:"سورة الكهف، الآيات 9–26"}
+];
 let data=JSON.parse(localStorage.getItem('wazkr_data')||'null')||{mine:[],schedules:[]};
 localStorage.removeItem('wazkr_api_key');
 function ensureIds(){data.mine.forEach(p=>{if(!p.id)p.id=crypto.randomUUID()});data.schedules.forEach(s=>{if(!s.id)s.id=crypto.randomUUID()})}
@@ -103,7 +114,12 @@ function save(){ensureIds();localStorage.setItem('wazkr_data',JSON.stringify(dat
 function openFacebookBrowser(){if(window.AndroidWazkr&&typeof window.AndroidWazkr.openFacebookBrowser==='function'){window.AndroidWazkr.openFacebookBrowser();return}alert('المتصفح المدمج متاح داخل تطبيق وذكر لنظام Android بعد تثبيت ملف APK.');}
 function sendPostToFacebook(i){const p=data.mine[i];if(!p||!p.text)return;if(!window.AndroidWazkr||typeof window.AndroidWazkr.prepareFacebookPost!=='function'){alert('هذه الخاصية تحتاج إلى نسخة Android من وذكر.');return}if(!confirm('فتح متصفح فيسبوك وإرسال نص المنشور لإدراجه؟'))return;window.AndroidWazkr.prepareFacebookPost(p.text)}
 function updateCounts(){document.getElementById('countContent').textContent=seed.length;document.getElementById('countMine').textContent=data.mine.length;document.getElementById('countSchedule').textContent=data.schedules.length}
-function showTab(id){document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));if(id==='library')renderLibrary();if(id==='posts')renderPosts();if(id==='schedule')renderSchedules();window.scrollTo(0,0)}
+function renderStories(){
+ const el=document.getElementById('storiesList');
+ el.innerHTML=stories.map((s,i)=>`<div class="card"><h3>${esc(s.title)}</h3><p class="quote">${esc(s.summary)}</p><div class="notice"><b>العبرة:</b> ${esc(s.lesson)}</div><p class="source">المصدر: ${esc(s.source)}</p><div class="actions"><button class="secondary" type="button" onclick="copyText(${jsArg(s.title+'\n'+s.summary+'\nالعبرة: '+s.lesson+'\nالمصدر: '+s.source)})">نسخ القصة</button><button class="secondary" type="button" onclick="saveStoryPost(${i})">إضافة لمنشوراتي</button></div></div>`).join('');
+}
+function saveStoryPost(i){const s=stories[i];if(!s)return;data.mine.unshift({id:crypto.randomUUID(),title:s.title+' — قصة وعبرة',text:s.summary+'\n\nالعبرة: '+s.lesson+'\nالمصدر: '+s.source,created:new Date().toLocaleString('ar')});save();alert('تمت إضافة القصة إلى منشوراتك')}
+function showTab(id){document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));if(id==='library')renderLibrary();if(id==='stories')renderStories();if(id==='posts')renderPosts();if(id==='schedule')renderSchedules();window.scrollTo(0,0)}
 function jsArg(value){return JSON.stringify(String(value)).replace(/&/g,'&amp;').replace(/'/g,'&#39;').replace(/</g,'\\u003c').replace(/>/g,'\\u003e')}
 function cardHTML(x){const arg=jsArg(x.text);return `<div class="item"><span class="tag">${esc(x.cat||x.kind||'منشور')}</span><p class="quote">${esc(x.text)}</p><div class="source">${esc(x.source||'')}</div><div class="actions"><button class="secondary" type="button" onclick='copyText(${arg})'>نسخ النص</button><button class="secondary" type="button" onclick='useAsPost(${arg})'>إضافة لمنشوراتي</button></div></div>`}
 function renderLibrary(){let q=(document.getElementById('search').value||'').trim();let f=document.getElementById('filter').value;let arr=seed.filter(x=>(f==='الكل'||x.cat===f)&&(!q||x.text.includes(q)||x.source.includes(q)));document.getElementById('libraryList').innerHTML=arr.length?arr.map(cardHTML).join(''):'<div class="card muted">لا توجد نتائج.</div>'}
@@ -120,7 +136,10 @@ function fallbackCopy(t){const x=document.createElement('textarea');x.value=Stri
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function backup(){let extras={};try{extras.calendarEvents=JSON.parse(localStorage.getItem('wazkr_calendar_events_v1')||'[]')}catch(_){extras.calendarEvents=[]}let bundle={...data,_wazkrExtra:extras},blob=new Blob([JSON.stringify(bundle,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='wazkr-backup.json';a.click();URL.revokeObjectURL(a.href)}
 function restore(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.mine)||!Array.isArray(x.schedules))throw 0;let extras=x._wazkrExtra||{};delete x._wazkrExtra;data=x;save();if(Array.isArray(extras.calendarEvents))localStorage.setItem('wazkr_calendar_events_v1',JSON.stringify(extras.calendarEvents));alert('تم استيراد النسخة الاحتياطية بما فيها مناسبات التقويم')}catch(_){alert('الملف غير صالح')}};r.readAsText(f)}
-document.getElementById('dailyCard').innerHTML=cardHTML(seed[0]);updateCounts();
+document.getElementById('dailyCard').innerHTML=cardHTML(seed[0]);
+const dailyStory=stories[Math.floor(Date.now()/86400000)%stories.length];
+document.getElementById('dailyStoryPreview').innerHTML=`<h3>${esc(dailyStory.title)}</h3><p class="muted">${esc(dailyStory.summary)}</p><div class="source">${esc(dailyStory.source)}</div><button class="primary" style="margin-top:10px" onclick="showTab('stories')">اقرأ القصة والعبرة</button>`;
+updateCounts();
 function restoreNativeSchedules(){if(!window.AndroidWazkr||typeof window.AndroidWazkr.scheduleFacebookPost!=='function')return;data.schedules.forEach((s,i)=>{if(!s.id)s.id=crypto.randomUUID();if(!s.text){let choices=seed.filter(x=>x.cat===s.type);if(s.type==='منشوراتي الخاصة'&&data.mine.length)s.text=data.mine[0].text;else if(choices.length)s.text=choices[i%choices.length].text;}if(s.text)window.AndroidWazkr.scheduleFacebookPost(s.id,s.text,s.time,s.days||'كل يوم','تذكير من وذكر')});localStorage.setItem('wazkr_data',JSON.stringify(data))}
 setTimeout(restoreNativeSchedules,1200);
 
