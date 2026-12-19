@@ -2,6 +2,7 @@ package ly.max90.wazkr;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.net.Uri;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.webkit.CookieManager;
@@ -10,6 +11,7 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.WebResourceRequest;
 import android.widget.FrameLayout;
 
 public class MainActivity extends Activity {
@@ -33,8 +35,35 @@ public class MainActivity extends Activity {
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         webView.setWebChromeClient(new WebChromeClient());
-        webView.setWebViewClient(new WebViewClient());
         webView.addJavascriptInterface(new AppBridge(), "AndroidWazkr");
+        webView.setWebViewClient(new WebViewClient() {
+            private boolean isTrusted(String url) {
+                try {
+                    android.net.Uri uri = android.net.Uri.parse(url);
+                    return "https".equalsIgnoreCase(uri.getScheme())
+                        && "ly-max90.github.io".equalsIgnoreCase(uri.getHost())
+                        && (uri.getPath() == null || uri.getPath().startsWith("/wazkr"));
+                } catch (Exception ignored) { return false; }
+            }
+            @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) {
+                if (isTrusted(url)) view.addJavascriptInterface(new AppBridge(), "AndroidWazkr");
+                else view.removeJavascriptInterface("AndroidWazkr");
+                super.onPageStarted(view, url, icon);
+            }
+            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                String url = request.getUrl().toString();
+                if (isTrusted(url)) return false;
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
+                catch (Exception ignored) { }
+                return true;
+            }
+            @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                if (isTrusted(url)) return false;
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
+                catch (Exception ignored) { }
+                return true;
+            }
+        });
         setContentView(webView, new FrameLayout.LayoutParams(-1, -1));
 
         if (state == null) webView.loadUrl(HOME);
