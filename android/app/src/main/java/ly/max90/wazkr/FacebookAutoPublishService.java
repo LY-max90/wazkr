@@ -133,6 +133,7 @@ public class FacebookAutoPublishService extends AccessibilityService {
 
         Path path = new Path();
         path.moveTo(bounds.centerX(), bounds.centerY());
+        path.lineTo(bounds.centerX() + 1, bounds.centerY() + 1);
         GestureDescription.Builder builder = new GestureDescription.Builder();
         builder.addStroke(new GestureDescription.StrokeDescription(path, 0, 100));
 
