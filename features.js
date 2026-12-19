@@ -30,7 +30,7 @@ document.getElementById("wzKahfLarger").onclick=()=>{kahfFont=Math.min(38,kahfFo
 const hub=document.createElement("div");hub.id="wazkrFeatureHub";hub.innerHTML="<h2>الوصول السريع</h2><div class='wz-home-grid'><button class='wz-home-tile' onclick=\"showTab('tools')\"><span class='wz-icon'>✦</span><strong>الأدوات</strong><small>المسبحة الإلكترونية والمكتبة</small></button><button class='wz-home-tile' onclick=\"showTab('kahf')\"><span class='wz-icon'>۞</span><strong>سورة الكهف</strong><small>كاملة برواية قالون</small></button><button class='wz-home-tile' onclick=\"showTab('library')\"><span class='wz-icon'>▤</span><strong>المكتبة</strong><small>الأذكار والمواعظ والتفسير</small></button></div>";
 const daily=document.getElementById("dailyCard");if(daily)daily.parentNode.insertBefore(hub,daily);else home.appendChild(hub);
 const surahNames=["الفاتحة","البقرة","آل عمران","النساء","المائدة","الأنعام","الأعراف","الأنفال","التوبة","يونس","هود","يوسف","الرعد","إبراهيم","الحجر","النحل","الإسراء","الكهف","مريم","طه","الأنبياء","الحج","المؤمنون","النور","الفرقان","الشعراء","النمل","القصص","العنكبوت","الروم","لقمان","السجدة","الأحزاب","سبأ","فاطر","يس","الصافات","ص","الزمر","غافر","فصلت","الشورى","الزخرف","الدخان","الجاثية","الأحقاف","محمد","الفتح","الحجرات","ق","الذاريات","الطور","النجم","القمر","الرحمن","الواقعة","الحديد","المجادلة","الحشر","الممتحنة","الصف","الجمعة","المنافقون","التغابن","الطلاق","التحريم","الملك","القلم","الحاقة","المعارج","نوح","الجن","المزمل","المدثر","القيامة","الإنسان","المرسلات","النبأ","النازعات","عبس","التكوير","الانفطار","المطففين","الانشقاق","البروج","الطارق","الأعلى","الغاشية","الفجر","البلد","الشمس","الليل","الضحى","الشرح","التين","العلق","القدر","البينة","الزلزلة","العاديات","القارعة","التكاثر","العصر","الهمزة","الفيل","قريش","الماعون","الكوثر","الكافرون","النصر","المسد","الإخلاص","الفلق","الناس"];
-const tafsir=document.createElement("div");tafsir.className="card";tafsir.innerHTML="<h3>تفسير الآيات داخل التطبيق</h3><p class='muted'>اختر اسم السورة ورقم الآية وكتاب التفسير.</p><label for='wzTafsirSurah'>السورة</label><select id='wzTafsirSurah'>"+surahNames.map((n,i)=>"<option value='"+(i+1)+"' "+(i===17?"selected":"")+">سورة "+n+"</option>").join("")+"</select><label for='wzTafsirAyah'>رقم الآية</label><input id='wzTafsirAyah' type='number' min='1' value='1'><label for='wzTafsirBook'>كتاب التفسير</label><select id='wzTafsirBook'><option value='2012'>التفسير الميسر</option><option value='3'>تفسير السعدي</option><option value='272'>تفسير الجلالين</option></select><button class='primary' id='wzShowTafsir'>عرض التفسير</button><div id='wzTafsirResult' class='wz-tafsir-result muted'>اختر السورة والآية ثم اضغط «عرض التفسير».</div><p class='mini'>يظهر التفسير كنص عربي منسق، دون أكواد HTML.</p>";
+const tafsir=document.createElement("div");tafsir.className="card";tafsir.innerHTML="<h3>تفسير الآيات داخل التطبيق</h3><p class='muted'>اختر السورة، ثم اختر الآية من نصها الظاهر في القائمة.</p><label for='wzTafsirSurah'>السورة</label><select id='wzTafsirSurah'>"+surahNames.map((n,i)=>"<option value='"+(i+1)+"' "+(i===17?"selected":"")+">سورة "+n+"</option>").join("")+"</select><label for='wzTafsirAyah'>الآية</label><select id='wzTafsirAyah'><option value='1'>جارٍ تحميل آيات السورة...</option></select><label for='wzTafsirBook'>كتاب التفسير</label><select id='wzTafsirBook'><option value='2012'>التفسير الميسر</option><option value='3'>تفسير السعدي</option><option value='272'>تفسير الجلالين</option></select><button class='primary' id='wzShowTafsir'>عرض التفسير</button><div id='wzTafsirResult' class='wz-tafsir-result muted'>اختر السورة والآية ثم اضغط «عرض التفسير».</div><p class='mini'>يظهر التفسير كنص عربي منسق، دون أكواد HTML.</p>";
 if(daily)daily.after(tafsir);else home.appendChild(tafsir);
 function cleanTafsir(raw){
 let value=String(raw??"").replace(/\\\\*/g," ").replace(/\\\*/g," ");
@@ -44,6 +44,30 @@ value=decoded;
 value=value.replace(/<[^>]*>/g," ").replace(/&nbsp;|&#160;/gi," ").replace(/\\s+/g," ").trim();
 return value;
 }
+let tafsirAyahRequest=0;
+window.populateWazkrTafsirAyahs=async function(){
+const request=++tafsirAyahRequest,s=Number(document.getElementById("wzTafsirSurah").value||18),select=document.getElementById("wzTafsirAyah"),out=document.getElementById("wzTafsirResult");
+select.innerHTML="<option value='1'>جارٍ تحميل آيات السورة...</option>";
+try{
+const r=await fetch("https://api.quranpedia.net/v1/mushafs/12/"+s);
+if(!r.ok)throw Error("HTTP "+r.status);
+const j=await r.json(),payload=j.data??j,ayahs=Array.isArray(payload)?payload:(payload.ayahs||j.ayahs||[]);
+if(!Array.isArray(ayahs)||!ayahs.length)throw Error("empty");
+if(request!==tafsirAyahRequest)return;
+select.innerHTML=ayahs.map((v,i)=>{
+const n=i+1,raw=cleanTafsir(v.text??v.content??v.ayah_text??"");
+const preview=raw.length>85?raw.slice(0,85)+"…":raw;
+return "<option value='"+n+"'>"+n+" — "+(preview||"الآية "+n)+"</option>";
+}).join("");
+select.value="1";
+}catch(e){
+if(request!==tafsirAyahRequest)return;
+select.innerHTML="<option value='1'>تعذر تحميل قائمة الآيات — تحقق من الاتصال</option>";
+out.textContent="تعذر تحميل آيات السورة. تحقق من الاتصال ثم اختر السورة مرة أخرى.";
+}
+};
+document.getElementById("wzTafsirSurah").addEventListener("change",()=>window.populateWazkrTafsirAyahs());
+window.populateWazkrTafsirAyahs();
 window.loadWazkrTafsir=async function(){
 const s=Math.max(1,Math.min(114,Number(document.getElementById("wzTafsirSurah").value||18))),a=Math.max(1,Number(document.getElementById("wzTafsirAyah").value||1)),book=document.getElementById("wzTafsirBook").value,out=document.getElementById("wzTafsirResult");
 out.textContent="جارٍ جلب التفسير...";
