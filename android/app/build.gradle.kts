@@ -8,8 +8,8 @@ android {
         applicationId = "ly.max90.wazkr.next"
         minSdk = 23
         targetSdk = 35
-        versionCode = 25
-        versionName = "1.4.2"
+        versionCode = 26
+        versionName = "1.4.3"
     }
 
     signingConfigs {
@@ -24,6 +24,10 @@ android {
     buildTypes {
         getByName("debug") {
             signingConfig = signingConfigs.getByName("stableDebug")
+        }
+        getByName("release") {
+            signingConfig = signingConfigs.getByName("stableDebug")
+            isMinifyEnabled = false
         }
     }
 }
