@@ -19,6 +19,17 @@
   section.className = "hidden";
   section.innerHTML = `
     <h2>مركز الإنتاج والعبادة</h2>
+    <div class="card"><h3>القرآن الكريم والتفسير</h3>
+      <p class="muted">مصادر موثوقة للقراءة برواية قالون، ولفهم معاني الآيات من كتب التفسير.</p>
+      <div class="actions">
+        <a class="secondary" href="https://quranpedia.net/surah/12/18/text" target="_blank" rel="noopener">قراءة سورة الكهف برواية قالون — نص واضح</a>
+        <a class="secondary" href="https://dl2.islamweb.net/Audio_Path/quran_list/qaloon/S18.pdf" target="_blank" rel="noopener">فتح مصحف قالون PDF</a>
+      </div>
+      <label>اختر كتاب التفسير</label>
+      <select id="tafsirBook"><option value="https://quranpedia.net/surah/1/18/book/331">تفسير ابن كثير</option><option value="https://quranpedia.net/surah/1/18/book/1469">تفسير القرطبي</option><option value="https://quranpedia.net/surah/1/18/book/308">أضواء البيان</option></select>
+      <button class="primary" onclick="window.open(document.getElementById('tafsirBook').value,'_blank')">فتح تفسير سورة الكهف</button>
+      <p class="mini">النص والضبط من مصادر المصحف برواية قالون؛ يُفتح المصدر في صفحة مستقلة للمحافظة على دقة الرسم القرآني.</p>
+    </div>
     <div class="card"><h3>صانع المنشورات</h3>
       <label>نوع المنشور</label><select id="makerType"><option>تذكير إيماني</option><option>دعاء</option><option>حديث نبوي موثق</option><option>آية قرآنية</option><option>معلومة إسلامية</option><option>لغة عربية</option></select>
       <label>العنوان</label><input id="makerTitle" placeholder="عنوان مختصر">
@@ -43,7 +54,7 @@
       <button class="primary" onclick="makePoster()">إنشاء الصورة وحفظها</button>
       <canvas id="posterCanvas" width="1080" height="1080" class="hidden"></canvas>
     </div>
-    <div class="card"><h3>الاستماع إلى النصوص</h3><p class="muted">استمع إلى النصوص العربية باستخدام محرك القراءة الموجود في الهاتف، دون تحميل أو اشتراك.</p><textarea id="listenText" placeholder="الصق النص الذي تريد الاستماع إليه"></textarea><div class="actions"><button class="secondary" onclick="listenWazkr()">استمع</button><button class="danger" onclick="stopWazkr()">إيقاف</button></div></div>
+    <div class="card"><h3>الاستماع إلى النصوص</h3><p class="muted">سيستخدم الموقع صوت الهاتف إن كان متاحاً، وإلا يحاول تشغيل قراءة عربية عبر الإنترنت.</p><textarea id="listenText" placeholder="الصق النص الذي تريد الاستماع إليه"></textarea><div class="actions"><button class="secondary" onclick="listenWazkr()">استمع</button><button class="danger" onclick="stopWazkr()">إيقاف</button></div><p class="mini" id="listenStatus">قد يتطلب البديل اتصالاً بالإنترنت، ويُرسل النص إلى خدمة القراءة الخارجية.</p></div>
  <div class="card"><h3>مكتبة المصادر</h3><p class="muted">نحرص على ذكر مصدر الآيات والأحاديث. الأقوال المنسوبة للعلماء والشعراء لا تُضاف إلا بعد التحقق من نسبتها ومصدرها.</p><button class="secondary" onclick="showTab('library')">العودة إلى المكتبة</button></div>
   `;
   main.insertBefore(section, document.querySelector("footer"));
@@ -105,13 +116,16 @@
     {cat:"أذكار النوم",text:"باسمك اللهم أموت وأحيا.",source:"صحيح البخاري، حديث حذيفة بن اليمان",kind:"ذكر"},
     {cat:"أذكار النوم",text:"اللهم قني عذابك يوم تبعث عبادك.",source:"سنن أبي داود والترمذي؛ صححه أهل العلم، حديث البراء بن عازب",kind:"دعاء"},
     {cat:"أذكار النوم",text:"سبحان الله (33 مرة)، والحمد لله (33 مرة)، والله أكبر (34 مرة).",source:"صحيح البخاري وصحيح مسلم، وصية النبي ﷺ لفاطمة وعلي",kind:"ذكر"},
-    {cat:"أذكار الصباح والمساء",text:"أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير.",source:"صحيح مسلم، كتاب الذكر والدعاء، حديث ابن مسعود",kind:"ذكر"},
-    {cat:"أذكار الصباح والمساء",text:"أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير.",source:"صحيح مسلم، كتاب الذكر والدعاء، حديث ابن مسعود",kind:"ذكر"},
-    {cat:"أذكار الصباح والمساء",text:"اللهم بك أصبحنا، وبك أمسينا، وبك نحيا، وبك نموت، وإليك النشور.",source:"سنن أبي داود والترمذي؛ حديث أبي هريرة",kind:"ذكر"},
-    {cat:"أذكار الصباح والمساء",text:"اللهم بك أمسينا، وبك أصبحنا، وبك نحيا، وبك نموت، وإليك المصير.",source:"سنن أبي داود والترمذي؛ حديث أبي هريرة",kind:"ذكر"},
-    {cat:"أذكار الصباح والمساء",text:"رضيت بالله ربًا، وبالإسلام دينًا، وبمحمد ﷺ نبيًا.",source:"سنن أبي داود والترمذي؛ حديث ثوبان، وصححه أهل العلم",kind:"ذكر"},
-    {cat:"أذكار الصباح والمساء",text:"اللهم إني أسألك العفو والعافية في الدنيا والآخرة.",source:"سنن أبي داود وابن ماجه؛ حديث ابن عمر، وصححه أهل العلم",kind:"دعاء"},
-    {cat:"أذكار الصباح والمساء",text:"حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم.",source:"سورة التوبة، الآية 129؛ يقال ضمن أذكار الصباح والمساء",kind:"ذكر"},
+    {cat:"أذكار الصباح",text:"أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير.",source:"صحيح مسلم، كتاب الذكر والدعاء، حديث ابن مسعود",kind:"ذكر"},
+    {cat:"أذكار المساء",text:"أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير.",source:"صحيح مسلم، كتاب الذكر والدعاء، حديث ابن مسعود",kind:"ذكر"},
+    {cat:"أذكار الصباح",text:"اللهم بك أصبحنا، وبك أمسينا، وبك نحيا، وبك نموت، وإليك النشور.",source:"سنن أبي داود والترمذي؛ حديث أبي هريرة",kind:"ذكر"},
+    {cat:"أذكار المساء",text:"اللهم بك أمسينا، وبك أصبحنا، وبك نحيا، وبك نموت، وإليك المصير.",source:"سنن أبي داود والترمذي؛ حديث أبي هريرة",kind:"ذكر"},
+    {cat:"أذكار الصباح",text:"رضيت بالله ربًا، وبالإسلام دينًا، وبمحمد ﷺ نبيًا.",source:"سنن أبي داود والترمذي؛ حديث ثوبان، وصححه أهل العلم",kind:"ذكر"},
+    {cat:"أذكار المساء",text:"رضيت بالله ربًا، وبالإسلام دينًا، وبمحمد ﷺ نبيًا.",source:"سنن أبي داود والترمذي؛ حديث ثوبان، وصححه أهل العلم",kind:"ذكر"},
+    {cat:"أذكار الصباح",text:"اللهم إني أسألك العفو والعافية في الدنيا والآخرة.",source:"سنن أبي داود وابن ماجه؛ حديث ابن عمر، وصححه أهل العلم",kind:"دعاء"},
+    {cat:"أذكار المساء",text:"اللهم إني أسألك العفو والعافية في الدنيا والآخرة.",source:"سنن أبي داود وابن ماجه؛ حديث ابن عمر، وصححه أهل العلم",kind:"دعاء"},
+    {cat:"أذكار الصباح",text:"حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم.",source:"سورة التوبة، الآية 129؛ يقال ضمن أذكار الصباح والمساء",kind:"ذكر"},
+    {cat:"أذكار المساء",text:"حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم.",source:"سورة التوبة، الآية 129؛ يقال ضمن أذكار الصباح والمساء",kind:"ذكر"}
     {cat:"أذكار يومية",text:"بسم الله، توكلت على الله، ولا حول ولا قوة إلا بالله.",source:"سنن أبي داود والترمذي؛ ذكر الخروج من المنزل",kind:"ذكر"},
     {cat:"أذكار يومية",text:"اللهم إني أعوذ بك أن أَضِلَّ أو أُضَلَّ، أو أَزِلَّ أو أُزَلَّ، أو أَظلِمَ أو أُظلَمَ، أو أَجهَلَ أو يُجهَلَ عليَّ.",source:"سنن أبي داود والترمذي؛ دعاء الخروج من المنزل",kind:"دعاء"},
     {cat:"أذكار المسجد",text:"اللهم افتح لي أبواب رحمتك.",source:"صحيح مسلم، حديث أبي حميد أو أبي أسيد",kind:"ذكر"},
@@ -182,7 +196,7 @@
     {cat:"أدعية نبوية",text:"رب اغفر لي خطيئتي وجهلي وإسرافي في أمري كله.",source:"صحيح البخاري وصحيح مسلم، من دعاء النبي ﷺ",kind:"دعاء"},
     {cat:"أذكار بعد الصلاة",text:"اللهم لا مانع لما أعطيت، ولا معطي لما منعت، ولا ينفع ذا الجد منك الجد.",source:"صحيح البخاري، حديث 844؛ صحيح مسلم، حديث 593",kind:"ذكر"},
     {cat:"أذكار بعد الصلاة",text:"اللهم أعني على ذكرك وشكرك وحسن عبادتك.",source:"سنن أبي داود والنسائي؛ وصية النبي ﷺ لمعاذ",kind:"ذكر"},
-    {cat:"أذكار الصباح والمساء",text:"اللهم إني أصبحت أشهدك وأشهد حملة عرشك وملائكتك وجميع خلقك أنك أنت الله لا إله إلا أنت.",source:"سنن أبي داود؛ ورد بألفاظ متعددة وفي إسناده خلاف",kind:"ذكر"}
+    {cat:"أذكار الصباح",text:"اللهم إني أصبحت أشهدك وأشهد حملة عرشك وملائكتك وجميع خلقك أنك أنت الله لا إله إلا أنت.",source:"سنن أبي داود؛ ورد بألفاظ متعددة وفي إسناده خلاف",kind:"ذكر"}
 
   ];
   if (Array.isArray(seed)) extra.forEach(x => { if (!seed.some(y => y.text === x.text)) seed.push(x); });
@@ -266,13 +280,43 @@
     if(value && data.mine.some(p=>String(p.text||"").trim()===value)) return alert("هذا النص محفوظ مسبقاً؛ تم منع التكرار.");
     oldAddPost();
   };
+  let wazkrAudio=null, wazkrAudioQueue=[], wazkrAudioIndex=0;
+  function setListenStatus(message){const el=document.getElementById("listenStatus");if(el)el.textContent=message}
+  function splitForSpeech(value,max=170){
+    const words=value.split(/\\s+/),parts=[];let part="";
+    words.forEach(word=>{if((part+" "+word).trim().length>max&&part){parts.push(part);part=word}else part=(part+" "+word).trim()});
+    if(part)parts.push(part);return parts;
+  }
+  function playOnlineSpeech(){
+    if(wazkrAudioIndex>=wazkrAudioQueue.length){setListenStatus("انتهت القراءة.");return}
+    const part=wazkrAudioQueue[wazkrAudioIndex++];
+    const url="https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ar&q="+encodeURIComponent(part);
+    wazkrAudio=new Audio(url);
+    wazkrAudio.onended=playOnlineSpeech;
+    wazkrAudio.onerror=()=>setListenStatus("تعذر تشغيل خدمة القراءة عبر الإنترنت. تحقق من الاتصال أو جرّب متصفح Chrome.");
+    wazkrAudio.play().then(()=>setListenStatus("جارٍ الاستماع إلى النص عبر الإنترنت ("+wazkrAudioIndex+"/"+wazkrAudioQueue.length+").")).catch(()=>setListenStatus("لم يسمح المتصفح بتشغيل الصوت. اضغط استمع مرة أخرى."));
+  }
   window.listenWazkr = function(){
     const value=document.getElementById("listenText").value.trim();
     if(!value) return alert("أدخل النص أولاً.");
-    if(!("speechSynthesis" in window)) return alert("ميزة القراءة الصوتية غير مدعومة في هذا المتصفح.");
-    speechSynthesis.cancel();
-    const utterance=new SpeechSynthesisUtterance(value);utterance.lang="ar";utterance.rate=.9;speechSynthesis.speak(utterance);
+    window.stopWazkr();
+    if("speechSynthesis" in window && typeof SpeechSynthesisUtterance!=="undefined"){
+      const utterance=new SpeechSynthesisUtterance(value);utterance.lang="ar";utterance.rate=.9;
+      const voices=speechSynthesis.getVoices();
+      const arabicVoice=voices.find(v=>/^ar([_-]|$)/i.test(v.lang));
+      if(arabicVoice)utterance.voice=arabicVoice;
+      utterance.onstart=()=>setListenStatus("جارٍ الاستماع بصوت الهاتف.");
+      utterance.onerror=()=>{wazkrAudioQueue=splitForSpeech(value);wazkrAudioIndex=0;playOnlineSpeech()};
+      speechSynthesis.speak(utterance);
+      setTimeout(()=>{if(!speechSynthesis.speaking&&!speechSynthesis.pending){wazkrAudioQueue=splitForSpeech(value);wazkrAudioIndex=0;playOnlineSpeech()}},900);
+      return;
+    }
+    wazkrAudioQueue=splitForSpeech(value);wazkrAudioIndex=0;playOnlineSpeech();
   };
-  window.stopWazkr = function(){if("speechSynthesis" in window)speechSynthesis.cancel()};
+  window.stopWazkr = function(){
+    if("speechSynthesis" in window)try{speechSynthesis.cancel()}catch(e){}
+    if(wazkrAudio){wazkrAudio.pause();wazkrAudio.src="";wazkrAudio=null}
+    wazkrAudioQueue=[];wazkrAudioIndex=0;setListenStatus("تم إيقاف القراءة.");
+  };
   renderWird();
 })();
