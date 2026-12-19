@@ -88,6 +88,7 @@ public class MainActivity extends Activity {
         setContentView(webView, new FrameLayout.LayoutParams(-1, -1));
         if (state == null) webView.loadUrl(HOME);
         else webView.restoreState(state);
+        UpdateChecker.check(this);
     }
 
     private final class AppBridge {
@@ -161,6 +162,7 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         rescheduleSavedSchedules(this);
+        UpdateChecker.resumePending(this);
     }
 
     public static void scheduleReminder(Context context, String id, String title, String body, long whenMillis, boolean repeatDaily) {
