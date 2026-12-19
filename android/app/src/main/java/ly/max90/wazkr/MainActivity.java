@@ -91,29 +91,29 @@ public class MainActivity extends Activity {
         });
         setContentView(webView, new FrameLayout.LayoutParams(-1, -1));
         textToSpeech = new TextToSpeech(this, status -> {
-            if (status == TextToSpeech.SUCCESS && textToSpeech != null) {
-                int language = textToSpeech.setLanguage(new Locale("ar"));
-                if (language != TextToSpeech.LANG_MISSING_DATA && language != TextToSpeech.LANG_NOT_SUPPORTED) {
-                    // Prefer an installed Arabic voice explicitly labelled male when the engine exposes one.
-                    if (Build.VERSION.SDK_INT >= 21) {
-                        try {
-                            Set<Voice> voices = textToSpeech.getVoices();
-                            if (voices != null) {
-                                for (Voice voice : voices) {
-                                    String voiceName = voice.getName() == null ? "" : voice.getName().toLowerCase(Locale.ROOT);
-                                    if (voice.getLocale() != null && "ar".equalsIgnoreCase(voice.getLocale().getLanguage())
-                                            && (voiceName.contains("male") || voiceName.contains("masculine"))) {
-                                        textToSpeech.setVoice(voice);
-                                        break;
-                                    }
+            ttsReady = false;
+            if (status == TextToSpeech.SUCCESS && textToSpeech != null && Build.VERSION.SDK_INT >= 21) {
+                try {
+                    Set<Voice> voices = textToSpeech.getVoices();
+                    if (voices != null) {
+                        for (Voice voice : voices) {
+                            String voiceName = voice.getName() == null ? "" : voice.getName().toLowerCase(Locale.ROOT);
+                            boolean explicitlyMale = voiceName.contains("male") || voiceName.contains("masculine");
+                            boolean arabic = voice.getLocale() != null
+                                    && "ar".equalsIgnoreCase(voice.getLocale().getLanguage());
+                            if (arabic && explicitlyMale) {
+                                int language = textToSpeech.setLanguage(voice.getLocale());
+                                if (language != TextToSpeech.LANG_MISSING_DATA && language != TextToSpeech.LANG_NOT_SUPPORTED
+                                        && textToSpeech.setVoice(voice) == TextToSpeech.SUCCESS) {
+                                    textToSpeech.setPitch(0.82f);
+                                    textToSpeech.setSpeechRate(0.88f);
+                                    ttsReady = true;
+                                    break;
                                 }
                             }
-                        } catch (Exception ignored) { }
+                        }
                     }
-                    textToSpeech.setPitch(0.82f);
-                    textToSpeech.setSpeechRate(0.88f);
-                    ttsReady = true;
-                } else {
+                } catch (Exception ignored) {
                     ttsReady = false;
                 }
             }
