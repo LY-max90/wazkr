@@ -25,7 +25,7 @@
       <button class="primary" onclick="makePoster()">إنشاء الصورة وحفظها</button>
       <canvas id="posterCanvas" width="1080" height="1080" class="hidden"></canvas>
     </div>
-    <div class="card"><h3>الاستماع إلى النصوص</h3><p class="muted">سيستخدم الموقع صوت الهاتف إن كان متاحاً، وإلا يحاول تشغيل قراءة عربية عبر الإنترنت.</p><textarea id="listenText" placeholder="الصق النص الذي تريد الاستماع إليه"></textarea><div class="actions"><button class="secondary" onclick="listenWazkr()">استمع</button><button class="danger" onclick="stopWazkr()">إيقاف</button></div><p class="mini" id="listenStatus">قد يتطلب البديل اتصالاً بالإنترنت، ويُرسل النص إلى خدمة القراءة الخارجية.</p></div>
+    <div class="card"><h3>الاستماع إلى النصوص</h3><p class="muted">تعمل القراءة فقط عند توفر صوت عربي رجالي واضح في محرك الهاتف. لن يتم تشغيل صوت نسائي أو صوت بديل من الإنترنت.</p><textarea id="listenText" placeholder="الصق النص الذي تريد الاستماع إليه"></textarea><div class="actions"><button class="secondary" onclick="listenWazkr()">استمع</button><button class="danger" onclick="stopWazkr()">إيقاف</button></div><p class="mini" id="listenStatus">القراءة متوقفة حتى يتوفر صوت عربي رجالي مثبت على الهاتف.</p></div>
  <div class="card"><h3>مكتبة المصادر</h3><p class="muted">نحرص على ذكر مصدر الآيات والأحاديث. الأقوال المنسوبة للعلماء والشعراء لا تُضاف إلا بعد التحقق من نسبتها ومصدرها.</p><button class="secondary" onclick="showTab('library')">العودة إلى المكتبة</button></div>
   `;
   main.insertBefore(section, document.querySelector("footer"));
@@ -248,45 +248,20 @@
     if(value && data.mine.some(p=>String(p.text||"").trim()===value)) return alert("هذا النص محفوظ مسبقاً؛ تم منع التكرار.");
     oldAddPost();
   };
-  let wazkrAudio=null, wazkrAudioQueue=[], wazkrAudioIndex=0;
   function setListenStatus(message){const el=document.getElementById("listenStatus");if(el)el.textContent=message}
-  function splitForSpeech(value,max=170){
-    const words=value.split(/\s+/),parts=[];let part="";
-    words.forEach(word=>{if((part+" "+word).trim().length>max&&part){parts.push(part);part=word}else part=(part+" "+word).trim()});
-    if(part)parts.push(part);return parts;
-  }
-  function playOnlineSpeech(){
-    if(wazkrAudioIndex>=wazkrAudioQueue.length){setListenStatus("انتهت القراءة.");return}
-    const part=wazkrAudioQueue[wazkrAudioIndex++];
-    const url="https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ar&q="+encodeURIComponent(part);
-    wazkrAudio=new Audio(url);
-    wazkrAudio.onended=playOnlineSpeech;
-    wazkrAudio.onerror=()=>setListenStatus("تعذر تشغيل خدمة القراءة عبر الإنترنت. تحقق من الاتصال أو جرّب متصفح Chrome.");
-    wazkrAudio.play().then(()=>setListenStatus("جارٍ الاستماع إلى النص عبر الإنترنت ("+wazkrAudioIndex+"/"+wazkrAudioQueue.length+").")).catch(()=>setListenStatus("لم يسمح المتصفح بتشغيل الصوت. اضغط استمع مرة أخرى."));
-  }
   window.listenWazkr = function(){
     const value=document.getElementById("listenText").value.trim();
-    if(!value) return alert("أدخل النص أولاً.");
+    if(!value) return alert("اكتب النص أولاً.");
     window.stopWazkr();
-    if(window.AndroidWazkr&&typeof window.AndroidWazkr.speakText==="function"&&window.AndroidWazkr.speakText(value)){setListenStatus("جارٍ الاستماع بصوت الهاتف.");return}
-    if("speechSynthesis" in window && typeof SpeechSynthesisUtterance!=="undefined"){
-      const voices=speechSynthesis.getVoices();
-      const arabicVoice=voices.find(v=>/^ar([_-]|$)/i.test(v.lang));
-      if(arabicVoice){
-        const utterance=new SpeechSynthesisUtterance(value);utterance.lang="ar";utterance.voice=arabicVoice;utterance.rate=.9;
-        utterance.onstart=()=>setListenStatus("جارٍ الاستماع بصوت الهاتف.");
-        utterance.onend=()=>setListenStatus("انتهت القراءة.");
-        utterance.onerror=()=>{wazkrAudioQueue=splitForSpeech(value);wazkrAudioIndex=0;playOnlineSpeech()};
-        speechSynthesis.speak(utterance);
-        return;
-      }
+    if(window.AndroidWazkr&&typeof window.AndroidWazkr.speakText==="function"&&window.AndroidWazkr.speakText(value)){
+      setListenStatus("جارٍ الاستماع بالصوت العربي الرجالي المثبت.");
+      return;
     }
-    wazkrAudioQueue=splitForSpeech(value);wazkrAudioIndex=0;playOnlineSpeech();
+    setListenStatus("لم يتم العثور على صوت عربي رجالي مؤكّد ومثبت على هاتفك. أوقفنا القراءة ولن نشغّل صوتاً نسائياً أو بديلاً عبر الإنترنت.");
   };
   window.stopWazkr = function(){
     if(window.AndroidWazkr&&typeof window.AndroidWazkr.stopSpeech==="function")try{window.AndroidWazkr.stopSpeech()}catch(e){}
     if("speechSynthesis" in window)try{speechSynthesis.cancel()}catch(e){}
-    if(wazkrAudio){wazkrAudio.pause();wazkrAudio.src="";wazkrAudio=null}
-    wazkrAudioQueue=[];wazkrAudioIndex=0;setListenStatus("تم إيقاف القراءة.");
+    setListenStatus("تم إيقاف القراءة.");
   };
 })();
