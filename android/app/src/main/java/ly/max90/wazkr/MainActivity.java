@@ -74,6 +74,14 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void openFacebookBrowser() {
             runOnUiThread(() -> startActivity(new Intent(MainActivity.this, FacebookBrowserActivity.class)));
         }
+        @JavascriptInterface public void prepareFacebookPost(String postText) {
+            if (postText == null || postText.trim().isEmpty()) return;
+            runOnUiThread(() -> {
+                Intent intent = new Intent(MainActivity.this, FacebookBrowserActivity.class);
+                intent.putExtra("wazkr_post_text", postText);
+                startActivity(intent);
+            });
+        }
     }
 
     @Override protected void onSaveInstanceState(Bundle out) {
