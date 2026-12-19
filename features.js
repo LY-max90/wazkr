@@ -23,7 +23,7 @@ box.innerHTML="<p class='muted'>جارٍ تحميل النص القرآني...</
 try{
 const r=await fetch("https://api.quranpedia.net/v1/mushafs/12/18");
 if(!r.ok)throw Error("HTTP "+r.status);
-const j=await r.json(),arr=Array.isArray(j)?j:(j.data||j.ayahs||j.data?.ayahs||[]);
+const j=await r.json(),payload=j.data??j,arr=Array.isArray(payload)?payload:(payload.ayahs||j.ayahs||[]);
 if(!Array.isArray(arr)||!arr.length)throw Error("empty");
 localStorage.setItem("wazkr_kahf_qalun",JSON.stringify(arr));
 renderKahfAyahs(arr);kahfLoaded=true;
