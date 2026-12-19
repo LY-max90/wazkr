@@ -8,7 +8,6 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.app.KeyguardManager;
 import android.os.Build;
 import android.os.PowerManager;
 
@@ -27,23 +26,26 @@ public class AlarmReceiver extends BroadcastReceiver {
         String title = intent.getStringExtra("post_title");
         if (id == null || text == null || text.trim().isEmpty()) return;
 
-        // Keep the notification as a safety net. If Android permits a direct launch,
-        // FacebookBrowserActivity cancels this notification when it becomes visible.
+        // Keep a fallback notification in case Android blocks the background launch.
         showNotification(context, id, text, title);
-        tryStartDirectlyWhenUnlocked(context, id, text);
-        MainActivity.rescheduleSavedSchedule(context, id);
-    }
 
-    private void tryStartDirectlyWhenUnlocked(Context context, String id, String postText) {
+        // Briefly wake the display/CPU, then attempt the browser even over the lock screen.
+        // Android may still block this launch; the notification remains the fallback.
         try {
             PowerManager power = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
-            KeyguardManager keyguard = (KeyguardManager) context.getSystemService(Context.KEYGUARD_SERVICE);
-            boolean screenOn = power != null && power.isInteractive();
-            boolean unlocked = keyguard == null || !keyguard.isKeyguardLocked();
-            if (!screenOn || !unlocked) return;
+            if (power != null) {
+                PowerManager.WakeLock wakeLock = power.newWakeLock(
+                    PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP,
+                    "wazkr:AutoPublishWakeLock");
+                wakeLock.acquire(20_000L);
+            }
+        } catch (Exception ignored) {
+            // Continue with the launch attempt even if the wake lock is unavailable.
+        }
 
+        try {
             Intent open = new Intent(context, FacebookBrowserActivity.class);
-            open.putExtra("wazkr_post_text", postText);
+            open.putExtra("wazkr_post_text", text);
             open.putExtra("wazkr_auto_start", true);
             open.putExtra("wazkr_schedule_id", id);
             open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -51,6 +53,8 @@ public class AlarmReceiver extends BroadcastReceiver {
         } catch (Exception ignored) {
             // The notification remains available if Android blocks background activity launch.
         }
+
+        MainActivity.rescheduleSavedSchedule(context, id);
     }
 
     private void showNotification(Context context, String id, String postText, String title) {
