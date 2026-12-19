@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#123d32">
-<meta name="description" content="وذكّر - منصة لتنظيم الأذكار والأحاديث والمنشورات الإسلامية">
+<meta name="description" content="وذكر - منصة لتنظيم الأذكار والأحاديث والمنشورات الإسلامية">
 <link rel="manifest" href="manifest.json">
-<title>وَذَكِّرْ</title>
+<title>وذكر</title>
 <style>
 :root{--green:#123d32;--green2:#1c5948;--gold:#c6a45b;--bg:#f5f3ec;--card:#fff;--ink:#1e2c27;--muted:#718078;--line:#e8e7df}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
@@ -35,7 +35,7 @@ footer{text-align:center;color:#99a39d;font-size:10px;padding:16px}
 </style>
 </head>
 <body>
-<header><div class="top"><div><div class="brand">وَذَكِّرْ</div><div class="sub">منصة تنظيم الذكر والنشر الإسلامي</div></div><span class="pill">نسخة أولية مجانية</span></div></header>
+<header><div class="top"><div><div class="brand">وذكر</div><div class="sub">منصة تنظيم الذكر والنشر الإسلامي</div></div><span class="pill">مجاني</span></div></header>
 <main>
 <section id="home">
  <div class="stats">
@@ -67,11 +67,11 @@ footer{text-align:center;color:#99a39d;font-size:10px;padding:16px}
 </section>
 <section id="settings" class="hidden">
  <h2>الإعدادات</h2>
- <div class="card"><h3>متصفح فيسبوك الخاص</h3><p class="muted">افتح فيسبوك داخل تطبيق وَذَكِّرْ. سجّل الدخول بنفسك مرة واحدة، وسيحتفظ المتصفح بجلسة الدخول على هذا الهاتف. لا يحفظ التطبيق كلمة المرور.</p><button class="primary" onclick="openFacebookBrowser()">فتح متصفح فيسبوك</button><p class="muted">يتطلب تثبيت تطبيق Android الخاص بوَذَكِّرْ. من نسخة الموقع العادية لن يعمل المتصفح المدمج.</p></div>
+ <div class="card"><h3>متصفح فيسبوك الخاص</h3><p class="muted">افتح فيسبوك داخل تطبيق وذكر. سجّل الدخول بنفسك مرة واحدة، وسيحتفظ المتصفح بجلسة الدخول على هذا الهاتف. لا يحفظ التطبيق كلمة المرور.</p><button class="primary" onclick="openFacebookBrowser()">فتح متصفح فيسبوك</button><p class="muted">يتطلب تثبيت تطبيق Android الخاص بوذكر. من نسخة الموقع العادية لن يعمل المتصفح المدمج.</p></div>
  <div class="card"><h3>النسخ الاحتياطي</h3><p class="muted">احفظ بياناتك في ملف، أو استعد نسخة سابقة على هذا الجهاز.</p><div class="actions"><button class="secondary" onclick="backup()">تصدير نسخة احتياطية</button><button class="secondary" onclick="document.getElementById('restoreFile').click()">استيراد نسخة</button></div><input id="restoreFile" type="file" accept="application/json" class="hidden" onchange="restore(event)"></div>
- <div class="card"><h3>حول المنصة</h3><p class="muted">وذكّر — نسخة أولية مجانية. بيانات هذه النسخة تحفظ في متصفح جهازك فقط. عند مسح بيانات المتصفح قد تفقدها؛ احتفظ بنسخة احتياطية.</p></div>
+ <div class="card"><h3>حول المنصة</h3><p class="muted">وذكر — نسخة أولية مجانية. بيانات هذه النسخة تحفظ في متصفح جهازك فقط. عند مسح بيانات المتصفح قد تفقدها؛ احتفظ بنسخة احتياطية.</p></div>
 </section>
-<footer>وَذَكِّرْ • تذكير بالخير ونشر للمعرفة الموثوقة</footer>
+<footer>وذكر • تذكير بالخير ونشر للمعرفة الموثوقة</footer>
 </main>
 <nav class="tabs">
  <button class="active" data-tab="home" onclick="showTab('home')"><b>⌂</b>الرئيسية</button>
@@ -100,8 +100,8 @@ localStorage.removeItem('wazkr_api_key');
 function ensureIds(){data.mine.forEach(p=>{if(!p.id)p.id=crypto.randomUUID()});data.schedules.forEach(s=>{if(!s.id)s.id=crypto.randomUUID()})}
 ensureIds();
 function save(){ensureIds();localStorage.setItem('wazkr_data',JSON.stringify(data));updateCounts()}
-function openFacebookBrowser(){if(window.AndroidWazkr&&typeof window.AndroidWazkr.openFacebookBrowser==='function'){window.AndroidWazkr.openFacebookBrowser();return}alert('المتصفح المدمج متاح داخل تطبيق وَذَكِّرْ لنظام Android بعد تثبيت ملف APK.');}
-function sendPostToFacebook(i){const p=data.mine[i];if(!p||!p.text)return;if(!window.AndroidWazkr||typeof window.AndroidWazkr.prepareFacebookPost!=='function'){alert('هذه الخاصية تحتاج إلى نسخة Android من وَذَكِّرْ.');return}if(!confirm('فتح متصفح فيسبوك وإرسال نص المنشور لإدراجه؟'))return;window.AndroidWazkr.prepareFacebookPost(p.text)}
+function openFacebookBrowser(){if(window.AndroidWazkr&&typeof window.AndroidWazkr.openFacebookBrowser==='function'){window.AndroidWazkr.openFacebookBrowser();return}alert('المتصفح المدمج متاح داخل تطبيق وذكر لنظام Android بعد تثبيت ملف APK.');}
+function sendPostToFacebook(i){const p=data.mine[i];if(!p||!p.text)return;if(!window.AndroidWazkr||typeof window.AndroidWazkr.prepareFacebookPost!=='function'){alert('هذه الخاصية تحتاج إلى نسخة Android من وذكر.');return}if(!confirm('فتح متصفح فيسبوك وإرسال نص المنشور لإدراجه؟'))return;window.AndroidWazkr.prepareFacebookPost(p.text)}
 function updateCounts(){document.getElementById('countContent').textContent=seed.length;document.getElementById('countMine').textContent=data.mine.length;document.getElementById('countSchedule').textContent=data.schedules.length}
 function showTab(id){document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));if(id==='library')renderLibrary();if(id==='posts')renderPosts();if(id==='schedule')renderSchedules();window.scrollTo(0,0)}
 function jsArg(value){return JSON.stringify(String(value)).replace(/&/g,'&amp;').replace(/'/g,'&#39;').replace(/</g,'\\u003c').replace(/>/g,'\\u003e')}
@@ -111,7 +111,7 @@ function addPost(){let t=document.getElementById('postText').value.trim();if(!t)
 function useAsPost(t){if(!t||!String(t).trim())return;data.mine.unshift({id:crypto.randomUUID(),title:'ذكر من المكتبة',text:String(t).trim(),created:new Date().toLocaleString('ar')});save();renderPosts();showTab('posts');alert('تمت إضافة الذكر إلى منشوراتي بنجاح')}
 function renderPosts(){let el=document.getElementById('myPosts');el.innerHTML=data.mine.length?data.mine.map((p,i)=>`<div class="card"><b>${esc(p.title||'منشور بدون عنوان')}</b><p class="quote">${esc(p.text)}</p><div class="source">${esc(p.created||'')}</div><div class="actions"><button class="secondary" type="button" onclick='copyText(${jsArg(p.text)})'>نسخ</button><button class="secondary" type="button" onclick="sendPostToFacebook(${i})">إرساله إلى متصفح فيسبوك</button><button class="danger" type="button" onclick="deletePost(${i})">حذف</button></div></div>`).join(''):'<div class="card muted">لم تضف منشورات بعد.</div>'}
 function deletePost(i){if(confirm('حذف هذا المنشور؟')){data.mine.splice(i,1);save();renderPosts()}}
-function addSchedule(){let time=document.getElementById('scheduleTime').value;if(!time){alert('حدد وقت النشر');return}let type=document.getElementById('scheduleType').value;let chosen=null;if(type==='منشوراتي الخاصة'){chosen=data.mine[0]||null;if(!chosen){alert('أضف منشوراً واحداً على الأقل إلى منشوراتي أولاً');return}}else{let choices=seed.filter(x=>x.cat===type);if(!choices.length){alert('لا يوجد محتوى في هذا القسم حالياً');return}chosen=choices[data.schedules.length%choices.length]}let item={id:crypto.randomUUID(),page:document.getElementById('targetPage').value.trim(),type,time,days:document.getElementById('scheduleDays').value,text:chosen.text,title:chosen.title||'تذكير من وَذَكِّرْ'};data.schedules.push(item);save();if(window.AndroidWazkr&&typeof window.AndroidWazkr.scheduleFacebookPost==='function'){window.AndroidWazkr.scheduleFacebookPost(item.id,item.text,item.time,item.days,item.title);alert('تم حفظ الموعد وتفعيل إشعار أندرويد. عند حلول الموعد اضغط الإشعار لفتح فيسبوك وتجهيز المنشور.')}else{alert('تم حفظ الموعد. تفعيل إشعارات النشر يتطلب تطبيق Android المثبت.')}renderSchedules()}
+function addSchedule(){let time=document.getElementById('scheduleTime').value;if(!time){alert('حدد وقت النشر');return}let type=document.getElementById('scheduleType').value;let chosen=null;if(type==='منشوراتي الخاصة'){chosen=data.mine[0]||null;if(!chosen){alert('أضف منشوراً واحداً على الأقل إلى منشوراتي أولاً');return}}else{let choices=seed.filter(x=>x.cat===type);if(!choices.length){alert('لا يوجد محتوى في هذا القسم حالياً');return}chosen=choices[data.schedules.length%choices.length]}let item={id:crypto.randomUUID(),page:document.getElementById('targetPage').value.trim(),type,time,days:document.getElementById('scheduleDays').value,text:chosen.text,title:chosen.title||'تذكير من وذكر'};data.schedules.push(item);save();if(window.AndroidWazkr&&typeof window.AndroidWazkr.scheduleFacebookPost==='function'){window.AndroidWazkr.scheduleFacebookPost(item.id,item.text,item.time,item.days,item.title);alert('تم حفظ الموعد وتفعيل إشعار أندرويد. عند حلول الموعد اضغط الإشعار لفتح فيسبوك وتجهيز المنشور.')}else{alert('تم حفظ الموعد. تفعيل إشعارات النشر يتطلب تطبيق Android المثبت.')}renderSchedules()}
 function renderSchedules(){let el=document.getElementById('scheduleList');el.innerHTML=data.schedules.length?data.schedules.map((s,i)=>`<div class="card"><div class="row between"><b>${esc(s.time)}</b><button class="danger" onclick="deleteSchedule(${i})">حذف</button></div><div class="muted">${esc(s.type)} • ${esc(s.days)}${s.page?' • '+esc(s.page):''}</div><div class="source">${esc(s.text||'')}</div></div>`).join(''):'<div class="card muted">لا توجد مواعيد محفوظة.</div>'}
 function deleteSchedule(i){let item=data.schedules[i];if(item&&item.id&&window.AndroidWazkr&&typeof window.AndroidWazkr.cancelFacebookSchedule==='function')window.AndroidWazkr.cancelFacebookSchedule(item.id);data.schedules.splice(i,1);save();renderSchedules()}
 function copyText(t){if(window.AndroidWazkr&&typeof window.AndroidWazkr.copyText==='function'){window.AndroidWazkr.copyText(String(t));return}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(String(t)).then(()=>alert('تم نسخ النص')).catch(()=>fallbackCopy(t))}else fallbackCopy(t)}
@@ -120,7 +120,7 @@ function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function backup(){let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='wazkr-backup.json';a.click();URL.revokeObjectURL(a.href)}
 function restore(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.mine)||!Array.isArray(x.schedules))throw 0;data=x;save();alert('تم استيراد النسخة الاحتياطية')}catch(_){alert('الملف غير صالح')}};r.readAsText(f)}
 document.getElementById('dailyCard').innerHTML=cardHTML(seed[0]);updateCounts();
-function restoreNativeSchedules(){if(!window.AndroidWazkr||typeof window.AndroidWazkr.scheduleFacebookPost!=='function')return;data.schedules.forEach((s,i)=>{if(!s.id)s.id=crypto.randomUUID();if(!s.text){let choices=seed.filter(x=>x.cat===s.type);if(s.type==='منشوراتي الخاصة'&&data.mine.length)s.text=data.mine[0].text;else if(choices.length)s.text=choices[i%choices.length].text;}if(s.text)window.AndroidWazkr.scheduleFacebookPost(s.id,s.text,s.time,s.days||'كل يوم','تذكير من وَذَكِّرْ')});localStorage.setItem('wazkr_data',JSON.stringify(data))}
+function restoreNativeSchedules(){if(!window.AndroidWazkr||typeof window.AndroidWazkr.scheduleFacebookPost!=='function')return;data.schedules.forEach((s,i)=>{if(!s.id)s.id=crypto.randomUUID();if(!s.text){let choices=seed.filter(x=>x.cat===s.type);if(s.type==='منشوراتي الخاصة'&&data.mine.length)s.text=data.mine[0].text;else if(choices.length)s.text=choices[i%choices.length].text;}if(s.text)window.AndroidWazkr.scheduleFacebookPost(s.id,s.text,s.time,s.days||'كل يوم','تذكير من وذكر')});localStorage.setItem('wazkr_data',JSON.stringify(data))}
 setTimeout(restoreNativeSchedules,1200);
 
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
