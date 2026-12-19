@@ -14,10 +14,13 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 public class FacebookBrowserActivity extends Activity {
     private WebView browser;
     private EditText address;
+    private TextView status;
+    private String pendingPost = "";
     private static final String GREEN = "#123d32";
     private static final String START = "https://m.facebook.com/";
 
@@ -75,6 +78,18 @@ public class FacebookBrowserActivity extends Activity {
         });
         root.addView(browser, new LinearLayout.LayoutParams(-1, 0, 1));
 
+        status = new TextView(this);
+        status.setText("سجّل الدخول إلى فيسبوك، ثم جهّز المنشور من وَذَكِّرْ.");
+        status.setTextSize(12);
+        status.setPadding(12, 8, 12, 8);
+        status.setTextColor(Color.DKGRAY);
+        root.addView(status, new LinearLayout.LayoutParams(-1, -2));
+
+        Button insertPost = new Button(this);
+        insertPost.setText("إدراج نص المنشور في فيسبوك");
+        insertPost.setOnClickListener(v -> insertPendingPost());
+        root.addView(insertPost, new LinearLayout.LayoutParams(-1, -2));
+
         Button backToApp = new Button(this);
         backToApp.setText("العودة إلى وَذَكِّرْ");
         backToApp.setTextColor(Color.WHITE);
@@ -83,8 +98,41 @@ public class FacebookBrowserActivity extends Activity {
         root.addView(backToApp, new LinearLayout.LayoutParams(-1, -2));
         setContentView(root);
 
+        pendingPost = getIntent().getStringExtra("wazkr_post_text");
+        if (pendingPost == null) pendingPost = "";
+        if (!pendingPost.isEmpty()) status.setText("المنشور جاهز للإدراج. افتح صفحة إنشاء منشور في فيسبوك ثم اضغط الزر.");
         if (state == null) browser.loadUrl(START);
         else browser.restoreState(state);
+    }
+
+    private void insertPendingPost() {
+        if (pendingPost == null || pendingPost.trim().isEmpty()) {
+            Toast.makeText(this, "لا يوجد نص منشور قادم من وَذَكِّرْ", Toast.LENGTH_LONG).show();
+            return;
+        }
+        String quoted = org.json.JSONObject.quote(pendingPost);
+        String js = "(function(){"
+            + "var text=" + quoted + ";"
+            + "var all=Array.from(document.querySelectorAll('[contenteditable=true],[role=textbox],textarea'));"
+            + "var visible=all.filter(function(e){return !!(e.offsetWidth||e.offsetHeight||e.getClientRects().length);});"
+            + "var hints=['بم تفكر','اكتب','what\\'s on your mind','write something'];"
+            + "var target=visible.find(function(e){var s=((e.getAttribute('aria-label')||'')+' '+(e.getAttribute('placeholder')||'')).toLowerCase();return hints.some(function(h){return s.indexOf(h)>=0;});});"
+            + "if(!target) target=visible.find(function(e){return e.getAttribute('contenteditable')==='true'||e.getAttribute('role')==='textbox';});"
+            + "if(!target) return 'NOT_FOUND';"
+            + "target.focus();"
+            + "if(target.tagName==='TEXTAREA'){var setter=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set;setter.call(target,text);}"
+            + "else {target.innerHTML='';document.execCommand('insertText',false,text);}"
+            + "target.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:text}));"
+            + "return 'READY';"
+            + "})()";
+        browser.evaluateJavascript(js, value -> {
+            if ("\\\"READY\\\"".equals(value)) {
+                status.setText("أُدرج النص. راجعه ثم اضغط نشر بنفسك داخل فيسبوك.");
+                pendingPost = "";
+            } else {
+                status.setText("لم أجد مربع كتابة المنشور. افتح نافذة إنشاء منشور ثم أعد المحاولة.");
+            }
+        });
     }
 
     private void navigate(String value) {
