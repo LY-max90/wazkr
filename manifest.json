@@ -1,6 +1,6 @@
 {
-  "name": "وذكّر",
-  "short_name": "وذكّر",
+  "name": "وذكر",
+  "short_name": "وذكر",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f5f3ec",
