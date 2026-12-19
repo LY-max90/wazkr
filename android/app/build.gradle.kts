@@ -11,4 +11,19 @@ android {
         versionCode = 19
         versionName = "1.3.6"
     }
+
+    signingConfigs {
+        create("stableDebug") {
+            storeFile = file("../signing/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
+    buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("stableDebug")
+        }
+    }
 }
