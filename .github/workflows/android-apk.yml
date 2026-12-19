@@ -33,6 +33,12 @@ jobs:
           key: wazkr-android-debug-signing-v1
           restore-keys: |
             wazkr-android-debug-signing-
+      - name: Ensure stable debug signing key
+        run: |
+          mkdir -p ~/.android
+          if [ ! -f ~/.android/debug.keystore ]; then
+            keytool -genkeypair -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          fi
       - name: Build debug APK
         run: gradle --no-daemon -p android :app:assembleDebug
       - name: Upload APK
