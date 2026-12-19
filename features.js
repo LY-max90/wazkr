@@ -8,7 +8,7 @@ style.textContent=".wz-home-grid{display:grid;grid-template-columns:repeat(2,min
 document.head.appendChild(style);
 [...tools.querySelectorAll(".card")].forEach(c=>{const h=c.querySelector("h3");if(h&&h.textContent.includes("صانع بطاقة"))c.remove()});
 const audioCard=[...tools.querySelectorAll(".card")].find(c=>{const h=c.querySelector("h3");return h&&h.textContent.includes("الاستماع إلى النصوص")});
-const audio=document.createElement("section");audio.id="audio";audio.className="hidden";audio.innerHTML="<h2>قراءة الصوت</h2><p class='muted'>استمع إلى الأذكار والنصوص بصوت الهاتف أو عبر خدمة القراءة على الإنترنت.</p>";
+const audio=document.createElement("section");audio.id="audio";audio.className="hidden";audio.innerHTML="<h2>قراءة الصوت</h2><p class='muted'>القراءة متاحة فقط عند توفر صوت عربي رجالي مؤكّد ومثبت على الهاتف.</p>";
 if(audioCard)audio.appendChild(audioCard);main.insertBefore(audio,document.querySelector("footer"));
 const kahf=document.createElement("section");kahf.id="kahf";kahf.className="hidden";
 kahf.innerHTML="<h2>سورة الكهف</h2><div class='card'><span class='tag'>مصحف الأوقاف الليبية · رواية قالون عن نافع</span><p class='muted'>النص القرآني مضبوط من مصحف قالون، ويُعرض هنا داخل التطبيق. يلزم اتصال أول مرة لجلب النص من الموسوعة القرآنية.</p><div class='row between'><button class='secondary' id='wzKahfSmaller'>تصغير الخط</button><button class='secondary' id='wzKahfLarger'>تكبير الخط</button></div><div id='wzKahfText' class='wz-kahf-text'><p class='muted'>جارٍ تحميل سورة الكهف برواية قالون...</p></div><p class='mini'>مصدر النص: الموسوعة القرآنية Quranpedia، مصحف الأوقاف الليبية (قالون).</p></div>";
