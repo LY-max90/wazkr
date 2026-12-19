@@ -20,7 +20,7 @@ public class FacebookAutoPublishService extends AccessibilityService {
         if (!prefs.getBoolean("armed", false)) return;
 
         long now = System.currentTimeMillis();
-        if (now - lastAttempt < 500) return;
+        if (now - lastAttempt < 350) return;
         lastAttempt = now;
 
         AccessibilityNodeInfo root = getRootInActiveWindow();
@@ -29,10 +29,10 @@ public class FacebookAutoPublishService extends AccessibilityService {
         AccessibilityNodeInfo target = findPublishButton(root);
         if (target == null) return;
 
-        // Facebook often exposes the visible label on a child, while the clickable
-        // surface is one or more levels above it in the accessibility tree.
+        // The label can be exposed on a non-clickable child. Walk upward
+        // to the actual button surface before attempting the click.
         AccessibilityNodeInfo clickable = target;
-        for (int depth = 0; clickable != null && depth < 6; depth++) {
+        for (int depth = 0; clickable != null && depth < 10; depth++) {
             if (clickable.isClickable() && clickable.isEnabled()) break;
             clickable = clickable.getParent();
         }
@@ -43,25 +43,22 @@ public class FacebookAutoPublishService extends AccessibilityService {
         if (clicked) {
             handled = true;
             prefs.edit().putBoolean("armed", false).apply();
-            Toast.makeText(this, "تم الضغط على زر «نشر». تحقق من ظهور المنشور في فيسبوك.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "تم إرسال أمر الضغط على زر «نشر». تحقق من ظهور المنشور في فيسبوك.", Toast.LENGTH_LONG).show();
         }
     }
 
     private AccessibilityNodeInfo findPublishButton(AccessibilityNodeInfo node) {
         if (node == null || !node.isVisibleToUser()) return null;
 
-        CharSequence text = node.getText();
-        CharSequence desc = node.getContentDescription();
-        String label = ((text == null ? "" : text.toString()) + " " +
-                (desc == null ? "" : desc.toString())).trim().toLowerCase(Locale.ROOT);
-        label = label.replaceAll("\\s+", " ");
+        CharSequence textValue = node.getText();
+        CharSequence descValue = node.getContentDescription();
+        String text = normalize(textValue);
+        String desc = normalize(descValue);
+        String viewId = node.getViewIdResourceName();
+        String id = viewId == null ? "" : viewId.toLowerCase(Locale.ROOT);
 
-        boolean publishLabel =
-                label.equals("نشر") || label.equals("نشر الآن") ||
-                label.equals("نشر المنشور") || label.equals("مشاركة") ||
-                label.equals("post") || label.equals("publish") ||
-                label.equals("share") || label.equals("share now") ||
-                label.equals("publish now") || label.equals("post now");
+        boolean publishLabel = isPublishLabel(text) || isPublishLabel(desc)
+                || id.contains("publish") || id.contains("post_button");
 
         if (publishLabel && node.isEnabled()) return node;
 
@@ -72,7 +69,22 @@ public class FacebookAutoPublishService extends AccessibilityService {
         return null;
     }
 
+    private String normalize(CharSequence value) {
+        if (value == null) return "";
+        return value.toString().trim().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
+    }
+
+    private boolean isPublishLabel(String label) {
+        if (label.isEmpty() || label.length() > 40) return false;
+        return label.equals("نشر") || label.startsWith("نشر ")
+                || label.equals("مشاركة") || label.equals("مشاركة الآن")
+                || label.equals("post") || label.equals("publish")
+                || label.equals("share") || label.equals("share now")
+                || label.equals("publish now") || label.equals("post now");
+    }
+
     @Override public void onInterrupt() { }
+
     @Override protected void onServiceConnected() {
         handled = false;
         lastAttempt = 0;
