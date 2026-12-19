@@ -48,5 +48,5 @@ jobs:
           tag_name: v1.4.3
           name: وَذَكِّرْ 1.4.3
           body: "إصدار Release موقّع بالمفتاح الثابت للمشروع، مع الحفاظ على معرّف الحزمة ودعم Android 6.0 وما بعده."
-          files: android/app/build/outputs/apk/debug/app-debug.apk
+          files: android/app/build/outputs/apk/release/app-release.apk
           fail_on_unmatched_files: true
