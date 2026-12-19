@@ -1,8 +1,10 @@
 package ly.max90.wazkr;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.WebChromeClient;
@@ -21,7 +23,6 @@ public class FacebookBrowserActivity extends Activity {
     private EditText address;
     private TextView status;
     private String pendingPost = "";
-    private static final String GREEN = "#123d32";
     private static final String START = "https://m.facebook.com/";
 
     @Override public void onCreate(Bundle state) {
@@ -79,14 +80,19 @@ public class FacebookBrowserActivity extends Activity {
         root.addView(browser, new LinearLayout.LayoutParams(-1, 0, 1));
 
         status = new TextView(this);
-        status.setText("سجّل الدخول إلى فيسبوك، ثم جهّز المنشور من وَذَكِّرْ.");
+        status.setText("افتح إنشاء منشور في فيسبوك، ثم أدرج النص. يتطلب النشر التلقائي تفعيل خدمة إمكانية الوصول.");
         status.setTextSize(12);
         status.setPadding(12, 8, 12, 8);
         status.setTextColor(Color.DKGRAY);
         root.addView(status, new LinearLayout.LayoutParams(-1, -2));
 
+        Button enableAutomation = new Button(this);
+        enableAutomation.setText("تفعيل خدمة النشر التلقائي");
+        enableAutomation.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+        root.addView(enableAutomation, new LinearLayout.LayoutParams(-1, -2));
+
         Button insertPost = new Button(this);
-        insertPost.setText("إدراج نص المنشور في فيسبوك");
+        insertPost.setText("إدراج المنشور ثم النشر تلقائياً");
         insertPost.setOnClickListener(v -> insertPendingPost());
         root.addView(insertPost, new LinearLayout.LayoutParams(-1, -2));
 
@@ -100,7 +106,7 @@ public class FacebookBrowserActivity extends Activity {
 
         pendingPost = getIntent().getStringExtra("wazkr_post_text");
         if (pendingPost == null) pendingPost = "";
-        if (!pendingPost.isEmpty()) status.setText("المنشور جاهز للإدراج. افتح صفحة إنشاء منشور في فيسبوك ثم اضغط الزر.");
+        if (!pendingPost.isEmpty()) status.setText("المنشور جاهز. افتح نافذة إنشاء منشور في فيسبوك ثم اضغط زر الإدراج والنشر.");
         if (state == null) browser.loadUrl(START);
         else browser.restoreState(state);
     }
@@ -127,7 +133,8 @@ public class FacebookBrowserActivity extends Activity {
             + "})()";
         browser.evaluateJavascript(js, value -> {
             if ("READY".equals(value) || "\"READY\"".equals(value)) {
-                status.setText("أُدرج النص. راجعه ثم اضغط نشر بنفسك داخل فيسبوك.");
+                getSharedPreferences("wazkr_auto", MODE_PRIVATE).edit().putBoolean("armed", true).apply();
+                status.setText("تم إدراج النص. يحاول وَذَكِّرْ الآن الضغط على زر النشر. تحقق من النتيجة داخل فيسبوك.");
                 pendingPost = "";
             } else {
                 status.setText("لم أجد مربع كتابة المنشور. افتح نافذة إنشاء منشور ثم أعد المحاولة.");
