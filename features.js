@@ -15,7 +15,20 @@ kahf.innerHTML="<h2>سورة الكهف</h2><div class='card'><span class='tag'>
 main.insertBefore(kahf,document.querySelector("footer"));
 let kahfLoaded=false,kahfFont=25;
 function renderKahfAyahs(ayahs){const box=document.getElementById("wzKahfText");box.innerHTML=ayahs.map(v=>"<span class='wz-quran-ayah'>"+safe(v.text||"")+"</span><span class='wz-ayah-marker'> ۞"+safe(v.number||v.ayah||"")+" </span>").join(" ");box.style.fontSize=kahfFont+"px"}
-window.loadKahf=async function(){if(kahfLoaded)return;const box=document.getElementById("wzKahfText");box.innerHTML="<p class='muted'>جارٍ تحميل النص القرآني...</p>";try{const r=await fetch("https://api.quranpedia.net/v1/mushafs/12/18");if(!r.ok)throw Error("HTTP "+r.status);const j=await r.json();const arr=Array.isArray(j)?j:(j.data||j.ayahs||j.data?.ayahs||[]);if(!Array.isArray(arr)||!arr.length)throw Error("empty");renderKahfAyahs(arr);kahfLoaded=true}catch(e){box.innerHTML="<p class='notice'>تعذر تحميل النص الآن. تحقق من اتصال الإنترنت ثم افتح سورة الكهف مرة أخرى.</p><button class='primary' onclick='loadKahf()'>إعادة المحاولة</button>"}};
+window.loadKahf=async function(){
+if(kahfLoaded)return;
+const box=document.getElementById("wzKahfText");
+try{const cached=localStorage.getItem("wazkr_kahf_qalun");if(cached){const saved=JSON.parse(cached);if(Array.isArray(saved)&&saved.length){renderKahfAyahs(saved);kahfLoaded=true;return}}}catch(e){}
+box.innerHTML="<p class='muted'>جارٍ تحميل النص القرآني...</p>";
+try{
+const r=await fetch("https://api.quranpedia.net/v1/mushafs/12/18");
+if(!r.ok)throw Error("HTTP "+r.status);
+const j=await r.json(),arr=Array.isArray(j)?j:(j.data||j.ayahs||j.data?.ayahs||[]);
+if(!Array.isArray(arr)||!arr.length)throw Error("empty");
+localStorage.setItem("wazkr_kahf_qalun",JSON.stringify(arr));
+renderKahfAyahs(arr);kahfLoaded=true;
+}catch(e){box.innerHTML="<p class='notice'>تعذر تحميل النص الآن. تحقق من اتصال الإنترنت ثم افتح سورة الكهف مرة أخرى.</p><button class='primary' onclick='loadKahf()'>إعادة المحاولة</button>"}
+};
 document.getElementById("wzKahfSmaller").onclick=()=>{kahfFont=Math.max(18,kahfFont-2);document.getElementById("wzKahfText").style.fontSize=kahfFont+"px"};
 document.getElementById("wzKahfLarger").onclick=()=>{kahfFont=Math.min(38,kahfFont+2);document.getElementById("wzKahfText").style.fontSize=kahfFont+"px"};
 const hub=document.createElement("div");hub.id="wazkrFeatureHub";hub.innerHTML="<h2>الوصول السريع</h2><div class='wz-home-grid'><button class='wz-home-tile' onclick=\"showTab('tools')\"><span class='wz-icon'>✦</span><strong>الأدوات</strong><small>المنشورات والورد والمسبحة والمهام</small></button><button class='wz-home-tile' onclick=\"showTab('audio')\"><span class='wz-icon'>♫</span><strong>قراءة الصوت</strong><small>استمع إلى الأذكار والنصوص</small></button><button class='wz-home-tile' onclick=\"showTab('kahf')\"><span class='wz-icon'>۞</span><strong>سورة الكهف</strong><small>كاملة برواية قالون</small></button><button class='wz-home-tile' onclick=\"showTab('library')\"><span class='wz-icon'>▤</span><strong>المكتبة</strong><small>الأذكار والمواعظ والتفسير</small></button></div>";
