@@ -45,8 +45,8 @@ jobs:
       - name: Publish GitHub release for in-app updates
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.3.9
-          name: وَذَكِّرْ 1.3.9
-          body: "إصلاح فحص التحديثات وتنزيلها من داخل التطبيق."
+          tag_name: v1.4.0
+          name: وَذَكِّرْ 1.4.0
+          body: "تحديث آلية فحص التحديثات داخل التطبيق."
           files: android/app/build/outputs/apk/debug/app-debug.apk
           fail_on_unmatched_files: true
