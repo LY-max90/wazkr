@@ -30,6 +30,7 @@ import java.util.Calendar;
 import java.util.Map;
 
 public class MainActivity extends Activity {
+    // Facebook publishing stays isolated; personal reminders use ReminderReceiver.
     private WebView webView;
     private static final String HOME = "https://ly-max90.github.io/wazkr/";
     private static final String SCHEDULE_PREFS = "wazkr_schedules";
