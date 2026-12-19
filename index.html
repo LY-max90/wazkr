@@ -96,6 +96,7 @@ const seed=[
 {cat:"أحاديث",text:"من لا يَرحم لا يُرحم.",source:"صحيح البخاري وصحيح مسلم",kind:"حديث"}
 ];
 let data=JSON.parse(localStorage.getItem('wazkr_data')||'null')||{mine:[],schedules:[]};
+localStorage.removeItem('wazkr_api_key');
 function ensureIds(){data.mine.forEach(p=>{if(!p.id)p.id=crypto.randomUUID()});data.schedules.forEach(s=>{if(!s.id)s.id=crypto.randomUUID()})}
 ensureIds();
 function save(){ensureIds();localStorage.setItem('wazkr_data',JSON.stringify(data));updateCounts()}
