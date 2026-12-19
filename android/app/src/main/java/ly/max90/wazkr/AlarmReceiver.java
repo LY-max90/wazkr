@@ -37,7 +37,7 @@ public class AlarmReceiver extends BroadcastReceiver {
                 PowerManager.WakeLock wakeLock = power.newWakeLock(
                     PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP,
                     "wazkr:AutoPublishWakeLock");
-                wakeLock.acquire(20_000L);
+                wakeLock.acquire(35_000L);
             }
         } catch (Exception ignored) {
             // Continue with the launch attempt even if the wake lock is unavailable.
@@ -93,8 +93,11 @@ public class AlarmReceiver extends BroadcastReceiver {
             .setContentText("اضغط لفتح فيسبوك وتجهيز المنشور تلقائياً")
             .setStyle(new Notification.BigTextStyle().bigText("حان موعد نشر الذكر. اضغط هنا لفتح متصفح فيسبوك وإدراج النص تلقائياً."))
             .setContentIntent(content)
+            .setFullScreenIntent(content, true)
+            .setCategory(Notification.CATEGORY_ALARM)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setAutoCancel(true)
-            .setPriority(Notification.PRIORITY_HIGH);
+            .setPriority(Notification.PRIORITY_MAX);
 
         manager.notify(id.hashCode(), builder.build());
     }
