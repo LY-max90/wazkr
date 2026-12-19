@@ -167,7 +167,7 @@
     {cat:"أدعية نبوية",text:"رب اغفر لي خطيئتي وجهلي وإسرافي في أمري كله.",source:"صحيح البخاري وصحيح مسلم، من دعاء النبي ﷺ",kind:"دعاء"},
     {cat:"أذكار بعد الصلاة",text:"اللهم لا مانع لما أعطيت، ولا معطي لما منعت، ولا ينفع ذا الجد منك الجد.",source:"صحيح البخاري، حديث 844؛ صحيح مسلم، حديث 593",kind:"ذكر"},
     {cat:"أذكار بعد الصلاة",text:"اللهم أعني على ذكرك وشكرك وحسن عبادتك.",source:"سنن أبي داود والنسائي؛ وصية النبي ﷺ لمعاذ",kind:"ذكر"},
-    {cat:"أذكار الصباح",text:"اللهم إني أصبحت أشهدك وأشهد حملة عرشك وملائكتك وجميع خلقك أنك أنت الله لا إله إلا أنت.",source:"سنن أبي داود؛ ورد بألفاظ متعددة وفي إسناده خلاف",kind:"ذكر"}
+    {cat:"أذكار الصباح",text:"اللهم إني أصبحت أشهدك وأشهد حملة عرشك وملائكتك وجميع خلقك أنك أنت الله لا إله إلا أنت.",source:"سنن أبي داود؛ ورد بألفاظ متعددة وفي إسناده خلاف",kind:"ذكر"},
 
     {"cat":"أدعية نبوية","text":"اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي الدُّنْيَا وَالْآخِرَةِ.","source":"سنن أبي داود، حديث 5074؛ وصححه أهل العلم","kind":"دعاء"},
     {"cat":"أدعية نبوية","text":"اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ.","source":"سنن أبي داود والنسائي؛ حديث معاذ بن جبل","kind":"دعاء"},
@@ -202,33 +202,6 @@
   if (typeof updateCounts === "function") updateCounts();
   if (typeof renderLibrary === "function") renderLibrary();
 
-  window.makePost = function() {
-    const value = document.getElementById("makerText").value.trim();
-    if (!value) return alert("اكتب نص المنشور أولاً.");
-    const title = document.getElementById("makerTitle").value.trim() || document.getElementById("makerType").value;
-    const footer = document.getElementById("makerFooter").value.trim();
-    const finalText = title + "\n\n" + value + (footer ? "\n\n" + footer : "");
-    if (data.mine.some(p => String(p.text||"").trim() === finalText.trim())) return alert("هذا المنشور محفوظ مسبقاً.");
-    data.mine.unshift({id:crypto.randomUUID(),title,text:finalText,created:new Date().toLocaleString("ar")});
-    save(); renderPosts(); showTab("posts"); alert("تم حفظ المنشور في منشوراتي.");
-  };
-  window.makeSeries = function() {
-    const title = document.getElementById("seriesTitle").value.trim() || "سلسلة تذكيرية";
-    const parts = document.getElementById("seriesText").value.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);
-    if (parts.length < 2) return alert("أدخل جزأين على الأقل وافصل بينهما بسطر فارغ.");
-    const stamp = new Date().toLocaleString("ar");
-    parts.forEach((part,i) => data.mine.unshift({id:crypto.randomUUID(),title:title+" — "+(i+1)+"/"+parts.length,text:part,created:stamp}));
-    save(); renderPosts(); showTab("posts"); alert("تم حفظ "+parts.length+" أجزاء.");
-  };
-  function dayKey(){return "wazkr_wird_"+new Date().toLocaleDateString("en-CA")}
-  window.renderWird = function() {
-    const count = Number(localStorage.getItem(dayKey())||0);
-    const goal = Math.max(1,Number(document.getElementById("wirdGoal").value||100));
-    document.getElementById("wirdCount").textContent = count+" / "+goal;
-    document.getElementById("wirdProgress").style.width = Math.min(100,count/goal*100)+"%";
-  };
-  window.changeWird = function(n){localStorage.setItem(dayKey(),String(Number(localStorage.getItem(dayKey())||0)+n));renderWird()};
-  window.resetWird = function(){if(confirm("تصفير عداد الورد لهذا اليوم؟")){localStorage.removeItem(dayKey());renderWird()}};
   window.makePoster = function() {
     const textValue = document.getElementById("posterText").value.trim();
     if (!textValue) return alert("اكتب النص أولاً.");
@@ -243,7 +216,7 @@
     if(line)lines.push(line);
     const lineHeight=76;let y=540-(lines.length-1)*lineHeight/2;
     lines.slice(0,9).forEach(t=>{ctx.fillText(t,540,y,860);y+=lineHeight});
-    ctx.fillStyle="#e6d6ad";ctx.font="32px Tahoma";ctx.fillText(document.getElementById("posterSign").value.trim()||"وَذَكِّرْ",540,920);
+    ctx.fillStyle="#e6d6ad";ctx.font="32px Tahoma";ctx.fillText(document.getElementById("posterSign").value.trim()||"وذكر",540,920);
     const a=document.createElement("a");a.download="wazkr-card.png";a.href=canvas.toDataURL("image/png");a.click();
   };
   const oldUse = window.useAsPost;
@@ -316,5 +289,4 @@
     if(wazkrAudio){wazkrAudio.pause();wazkrAudio.src="";wazkrAudio=null}
     wazkrAudioQueue=[];wazkrAudioIndex=0;setListenStatus("تم إيقاف القراءة.");
   };
-  renderWird();
 })();
