@@ -20,3 +20,5 @@ This is the first browser prototype, not an automatic Facebook posting bot. It d
 Build workflow refreshed after Android SDK setup fix.
 
 SDK package configuration updated.
+
+Java compile fix applied; rebuild triggered.
