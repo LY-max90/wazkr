@@ -21,6 +21,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.speech.tts.TextToSpeech;
+import android.speech.tts.Voice;
 import android.webkit.WebResourceRequest;
 import android.widget.FrameLayout;
 import android.widget.Toast;
@@ -29,6 +30,7 @@ import org.json.JSONObject;
 
 import java.util.Calendar;
 import java.util.Locale;
+import java.util.Set;
 import java.util.Map;
 
 public class MainActivity extends Activity {
@@ -91,7 +93,29 @@ public class MainActivity extends Activity {
         textToSpeech = new TextToSpeech(this, status -> {
             if (status == TextToSpeech.SUCCESS && textToSpeech != null) {
                 int language = textToSpeech.setLanguage(new Locale("ar"));
-                ttsReady = language != TextToSpeech.LANG_MISSING_DATA && language != TextToSpeech.LANG_NOT_SUPPORTED;
+                if (language != TextToSpeech.LANG_MISSING_DATA && language != TextToSpeech.LANG_NOT_SUPPORTED) {
+                    // Prefer an installed Arabic voice explicitly labelled male when the engine exposes one.
+                    if (Build.VERSION.SDK_INT >= 21) {
+                        try {
+                            Set<Voice> voices = textToSpeech.getVoices();
+                            if (voices != null) {
+                                for (Voice voice : voices) {
+                                    String voiceName = voice.getName() == null ? "" : voice.getName().toLowerCase(Locale.ROOT);
+                                    if (voice.getLocale() != null && "ar".equalsIgnoreCase(voice.getLocale().getLanguage())
+                                            && (voiceName.contains("male") || voiceName.contains("masculine"))) {
+                                        textToSpeech.setVoice(voice);
+                                        break;
+                                    }
+                                }
+                            }
+                        } catch (Exception ignored) { }
+                    }
+                    textToSpeech.setPitch(0.82f);
+                    textToSpeech.setSpeechRate(0.88f);
+                    ttsReady = true;
+                } else {
+                    ttsReady = false;
+                }
             }
         });
 
