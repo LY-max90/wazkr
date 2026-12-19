@@ -139,7 +139,7 @@ public class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == 7401) requestExactAlarmAccess();
+        if (requestCode == 7401 || requestCode == 7402) requestExactAlarmAccess();
     }
 
     @Override protected void onResume() {
