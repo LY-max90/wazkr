@@ -20,8 +20,6 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.speech.tts.TextToSpeech;
-import android.speech.tts.Voice;
 import android.webkit.WebResourceRequest;
 import android.widget.FrameLayout;
 import android.widget.Toast;
@@ -36,8 +34,6 @@ import java.util.Map;
 public class MainActivity extends Activity {
     // Facebook publishing stays isolated; personal reminders use ReminderReceiver.
     private WebView webView;
-    private TextToSpeech textToSpeech;
-    private volatile boolean ttsReady = false;
     private static final String HOME = "https://ly-max90.github.io/wazkr/";
     private static final String SCHEDULE_PREFS = "wazkr_schedules";
     private static final String REMINDER_PREFS = "wazkr_reminders";
@@ -90,51 +86,11 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(webView, new FrameLayout.LayoutParams(-1, -1));
-        textToSpeech = new TextToSpeech(this, status -> {
-            ttsReady = false;
-            if (status == TextToSpeech.SUCCESS && textToSpeech != null && Build.VERSION.SDK_INT >= 21) {
-                try {
-                    Set<Voice> voices = textToSpeech.getVoices();
-                    if (voices != null) {
-                        for (Voice voice : voices) {
-                            String voiceName = voice.getName() == null ? "" : voice.getName().toLowerCase(Locale.ROOT);
-                            boolean explicitlyMale = voiceName.contains("male") || voiceName.contains("masculine");
-                            boolean arabic = voice.getLocale() != null
-                                    && "ar".equalsIgnoreCase(voice.getLocale().getLanguage());
-                            if (arabic && explicitlyMale) {
-                                int language = textToSpeech.setLanguage(voice.getLocale());
-                                if (language != TextToSpeech.LANG_MISSING_DATA && language != TextToSpeech.LANG_NOT_SUPPORTED
-                                        && textToSpeech.setVoice(voice) == TextToSpeech.SUCCESS) {
-                                    textToSpeech.setPitch(0.82f);
-                                    textToSpeech.setSpeechRate(0.88f);
-                                    ttsReady = true;
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                } catch (Exception ignored) {
-                    ttsReady = false;
-                }
-            }
-        });
-
         if (state == null) webView.loadUrl(HOME);
         else webView.restoreState(state);
     }
 
     private final class AppBridge {
-        @JavascriptInterface public boolean speakText(String value) {
-            if (value == null || value.trim().isEmpty() || !ttsReady || textToSpeech == null) return false;
-            runOnUiThread(() -> {
-                if (Build.VERSION.SDK_INT >= 21) textToSpeech.speak(value, TextToSpeech.QUEUE_FLUSH, null, "wazkr-reading");
-                else textToSpeech.speak(value, TextToSpeech.QUEUE_FLUSH, null);
-            });
-            return true;
-        }
-        @JavascriptInterface public void stopSpeech() {
-            runOnUiThread(() -> { if (textToSpeech != null) textToSpeech.stop(); });
-        }
         @JavascriptInterface public void copyText(String value) {
             if (value == null) return;
             runOnUiThread(() -> {
@@ -341,7 +297,6 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
-        if (textToSpeech != null) { textToSpeech.stop(); textToSpeech.shutdown(); textToSpeech = null; }
         if (webView != null) {
             webView.removeJavascriptInterface("AndroidWazkr");
             webView.destroy();
