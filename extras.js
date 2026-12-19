@@ -43,7 +43,8 @@
       <button class="primary" onclick="makePoster()">إنشاء الصورة وحفظها</button>
       <canvas id="posterCanvas" width="1080" height="1080" class="hidden"></canvas>
     </div>
-    <div class="card"><h3>مكتبة المصادر</h3><p class="muted">نحرص على ذكر مصدر الآيات والأحاديث. الأقوال المنسوبة للعلماء والشعراء لا تُضاف إلا بعد التحقق من نسبتها ومصدرها.</p><button class="secondary" onclick="showTab('library')">العودة إلى المكتبة</button></div>
+    <div class="card"><h3>الاستماع إلى النصوص</h3><p class="muted">استمع إلى النصوص العربية باستخدام محرك القراءة الموجود في الهاتف، دون تحميل أو اشتراك.</p><textarea id="listenText" placeholder="الصق النص الذي تريد الاستماع إليه"></textarea><div class="actions"><button class="secondary" onclick="listenWazkr()">استمع</button><button class="danger" onclick="stopWazkr()">إيقاف</button></div></div>
+ <div class="card"><h3>مكتبة المصادر</h3><p class="muted">نحرص على ذكر مصدر الآيات والأحاديث. الأقوال المنسوبة للعلماء والشعراء لا تُضاف إلا بعد التحقق من نسبتها ومصدرها.</p><button class="secondary" onclick="showTab('library')">العودة إلى المكتبة</button></div>
   `;
   main.insertBefore(section, document.querySelector("footer"));
 
@@ -132,5 +133,19 @@
       const item=data.schedules[i];if(item?.date){const p=card.querySelector(".muted");if(p&&!p.textContent.includes(item.date))p.textContent=item.date+" • "+p.textContent}
     });
   };
+  const oldAddPost = window.addPost;
+  window.addPost = function(){
+    const value=document.getElementById("postText").value.trim();
+    if(value && data.mine.some(p=>String(p.text||"").trim()===value)) return alert("هذا النص محفوظ مسبقاً؛ تم منع التكرار.");
+    oldAddPost();
+  };
+  window.listenWazkr = function(){
+    const value=document.getElementById("listenText").value.trim();
+    if(!value) return alert("أدخل النص أولاً.");
+    if(!("speechSynthesis" in window)) return alert("ميزة القراءة الصوتية غير مدعومة في هذا المتصفح.");
+    speechSynthesis.cancel();
+    const utterance=new SpeechSynthesisUtterance(value);utterance.lang="ar";utterance.rate=.9;speechSynthesis.speak(utterance);
+  };
+  window.stopWazkr = function(){if("speechSynthesis" in window)speechSynthesis.cancel()};
   renderWird();
 })();
