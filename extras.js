@@ -283,7 +283,7 @@
   let wazkrAudio=null, wazkrAudioQueue=[], wazkrAudioIndex=0;
   function setListenStatus(message){const el=document.getElementById("listenStatus");if(el)el.textContent=message}
   function splitForSpeech(value,max=170){
-    const words=value.split(/\\s+/),parts=[];let part="";
+    const words=value.split(/\s+/),parts=[];let part="";
     words.forEach(word=>{if((part+" "+word).trim().length>max&&part){parts.push(part);part=word}else part=(part+" "+word).trim()});
     if(part)parts.push(part);return parts;
   }
@@ -301,15 +301,16 @@
     if(!value) return alert("أدخل النص أولاً.");
     window.stopWazkr();
     if("speechSynthesis" in window && typeof SpeechSynthesisUtterance!=="undefined"){
-      const utterance=new SpeechSynthesisUtterance(value);utterance.lang="ar";utterance.rate=.9;
       const voices=speechSynthesis.getVoices();
       const arabicVoice=voices.find(v=>/^ar([_-]|$)/i.test(v.lang));
-      if(arabicVoice)utterance.voice=arabicVoice;
-      utterance.onstart=()=>setListenStatus("جارٍ الاستماع بصوت الهاتف.");
-      utterance.onerror=()=>{wazkrAudioQueue=splitForSpeech(value);wazkrAudioIndex=0;playOnlineSpeech()};
-      speechSynthesis.speak(utterance);
-      setTimeout(()=>{if(!speechSynthesis.speaking&&!speechSynthesis.pending){wazkrAudioQueue=splitForSpeech(value);wazkrAudioIndex=0;playOnlineSpeech()}},900);
-      return;
+      if(arabicVoice){
+        const utterance=new SpeechSynthesisUtterance(value);utterance.lang="ar";utterance.voice=arabicVoice;utterance.rate=.9;
+        utterance.onstart=()=>setListenStatus("جارٍ الاستماع بصوت الهاتف.");
+        utterance.onend=()=>setListenStatus("انتهت القراءة.");
+        utterance.onerror=()=>{wazkrAudioQueue=splitForSpeech(value);wazkrAudioIndex=0;playOnlineSpeech()};
+        speechSynthesis.speak(utterance);
+        return;
+      }
     }
     wazkrAudioQueue=splitForSpeech(value);wazkrAudioIndex=0;playOnlineSpeech();
   };
