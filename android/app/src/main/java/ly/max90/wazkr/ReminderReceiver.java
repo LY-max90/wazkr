@@ -13,6 +13,7 @@ import java.util.Calendar;
 
 public class ReminderReceiver extends BroadcastReceiver {
     // Personal reminders are intentionally separate from the Facebook publisher.
+    // Version 1.0.8 uses a persistent signing key for subsequent in-place updates.
     // Dedicated receiver keeps personal task alerts separate from Facebook publishing.
     private static final String CHANNEL_ID = "wazkr_personal_reminders";
 
