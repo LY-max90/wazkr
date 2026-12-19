@@ -28,9 +28,9 @@ jobs:
           gradle-version: "8.9"
       - name: Install persistent debug signing key
         run: |
-          mkdir -p ~/.android
-          base64 --decode android/signing/debug.keystore.b64 > ~/.android/debug.keystore
-          chmod 600 ~/.android/debug.keystore
+          mkdir -p android/signing
+          base64 --decode android/signing/debug.keystore.b64 > android/signing/debug.keystore
+          chmod 600 android/signing/debug.keystore
       - name: Build debug APK
         run: gradle --no-daemon -p android :app:assembleDebug
       - name: Upload APK
