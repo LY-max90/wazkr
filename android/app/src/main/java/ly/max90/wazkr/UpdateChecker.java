@@ -35,7 +35,7 @@ public final class UpdateChecker {
    PackageInfo pi=a.getPackageManager().getPackageInfo(a.getPackageName(),0);
    if(compare(tag,pi.versionName==null?"0":pi.versionName)<=0)return;
    JSONArray assets=rel.optJSONArray("assets"); String apk=null;
-   if(assets!=null)for(int i=0;i<assets.length();i++){JSONObject x=assets.getJSONObject(i);if("wazkr.apk".equalsIgnoreCase(x.optString("name"))){apk=x.optString("browser_download_url");break;}}
+   if(assets!=null)for(int i=0;i<assets.length();i++){JSONObject x=assets.getJSONObject(i);if("app-debug.apk".equalsIgnoreCase(x.optString("name"))){apk=x.optString("browser_download_url");break;}}
    if(apk==null||!apk.startsWith("https://github.com/"))return;
    final String u=apk; a.runOnUiThread(()->dialog(a,tag,u));
   }catch(Exception ignored){}finally{if(c!=null)c.disconnect();}
