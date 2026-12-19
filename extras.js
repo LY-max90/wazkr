@@ -127,7 +127,7 @@
   ];
   if (Array.isArray(seed)) extra.forEach(x => { if (!seed.some(y => y.text === x.text)) seed.push(x); });
   const filter = document.getElementById("filter");
-  if (filter) ["معلومات إسلامية","ذاكرة التاريخ الإسلامي","لغتنا العربية"].forEach(x => {
+  if (filter) [...new Set(extra.map(x => x.cat))].forEach(x => {
     if (![...filter.options].some(o => o.value === x || o.text === x)) filter.add(new Option(x,x));
   });
   if (typeof updateCounts === "function") updateCounts();
