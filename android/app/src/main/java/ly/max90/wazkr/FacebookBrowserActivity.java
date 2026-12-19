@@ -144,7 +144,7 @@ public class FacebookBrowserActivity extends Activity {
                 status.setText("تم إدراج النص. أحاول العثور على زر «نشر» داخل صفحة فيسبوك...");
                 pendingPost = "";
                 inserting = false;
-                pollFacebookPublishButton(0);
+                status.setText("النص جاهز. خدمة تسهيل الاستخدام تبحث عن زر «نشر» وتنفذ الضغط الفعلي عند العثور عليه.");
             } else if ("OPENING".equals(value) || "\"OPENING\"".equals(value)) {
                 status.setText("فتحنا محرر المنشور. جارٍ تجهيز النص تلقائياً...");
                 inserting = false;
