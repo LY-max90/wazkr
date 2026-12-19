@@ -119,7 +119,7 @@
   dateLabel.textContent = "تاريخ الموعد (اختياري)";
   const dateInput = document.createElement("input"); dateInput.type="date";dateInput.id="scheduleDate";
   const time = document.getElementById("scheduleTime");
-  if(time && !document.getElementById("scheduleDate")){time.parentNode.insertBefore(dateLabel,time);time.parentNode.insertBefore(dateInput,time)}
+  if(time && !document.getElementById("scheduleDate")){const timeLabel=time.previousElementSibling;time.parentNode.insertBefore(dateLabel,timeLabel);time.parentNode.insertBefore(dateInput,timeLabel)}
   const oldAdd = window.addSchedule;
   window.addSchedule = function(){
     const date=document.getElementById("scheduleDate")?.value||"";
