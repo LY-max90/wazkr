@@ -33,6 +33,7 @@ public class MainActivity extends Activity {
     private WebView webView;
     private static final String HOME = "https://ly-max90.github.io/wazkr/";
     private static final String SCHEDULE_PREFS = "wazkr_schedules";
+    private static final String REMINDER_PREFS = "wazkr_reminders";
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -95,6 +96,13 @@ public class MainActivity extends Activity {
                 Toast.makeText(MainActivity.this, "تم نسخ النص", Toast.LENGTH_SHORT).show();
             });
         }
+        @JavascriptInterface public void scheduleReminder(String id, String title, String body, long whenMillis, boolean repeatDaily) {
+            if (id == null || title == null || whenMillis <= System.currentTimeMillis()) return;
+            runOnUiThread(() -> MainActivity.scheduleReminder(MainActivity.this, id, title, body, whenMillis, repeatDaily));
+        }
+        @JavascriptInterface public void cancelReminder(String id) {
+            if (id != null) runOnUiThread(() -> MainActivity.cancelReminder(MainActivity.this, id));
+        }
         @JavascriptInterface public void openFacebookBrowser() {
             runOnUiThread(() -> startActivity(new Intent(MainActivity.this, FacebookBrowserActivity.class)));
         }
@@ -145,6 +153,74 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         rescheduleSavedSchedules(this);
+    }
+
+
+    public static void scheduleReminder(Context context, String id, String title, String body, long whenMillis, boolean repeatDaily) {
+        try {
+            JSONObject saved = new JSONObject();
+            saved.put("id", id);
+            saved.put("title", title);
+            saved.put("body", body);
+            saved.put("when", whenMillis);
+            saved.put("repeatDaily", repeatDaily);
+            context.getSharedPreferences(REMINDER_PREFS, Context.MODE_PRIVATE)
+                .edit().putString("reminder_" + id, saved.toString()).apply();
+
+            Intent intent = new Intent(context, ReminderReceiver.class);
+            intent.putExtra("reminder_id", id);
+            intent.putExtra("reminder_title", title);
+            intent.putExtra("reminder_body", body);
+            intent.putExtra("reminder_repeat", repeatDaily);
+            int requestCode = id.hashCode() ^ 0x525A4B;
+            PendingIntent pending = PendingIntent.getBroadcast(context, requestCode, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+            if (alarms == null) return;
+            if (Build.VERSION.SDK_INT >= 31 && alarms.canScheduleExactAlarms()) {
+                alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, whenMillis, pending);
+            } else {
+                alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, whenMillis, pending);
+            }
+        } catch (Exception ignored) { }
+    }
+
+    public static void cancelReminder(Context context, String id) {
+        if (id == null) return;
+        Intent intent = new Intent(context, ReminderReceiver.class);
+        PendingIntent pending = PendingIntent.getBroadcast(context, id.hashCode() ^ 0x525A4B, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (alarms != null) alarms.cancel(pending);
+        context.getSharedPreferences(REMINDER_PREFS, Context.MODE_PRIVATE)
+            .edit().remove("reminder_" + id).apply();
+    }
+
+    public static void rescheduleSavedReminders(Context context) {
+        Map<String, ?> all = context.getSharedPreferences(REMINDER_PREFS, Context.MODE_PRIVATE).getAll();
+        for (String key : all.keySet()) {
+            if (!key.startsWith("reminder_")) continue;
+            try {
+                JSONObject item = new JSONObject(String.valueOf(all.get(key)));
+                long when = item.optLong("when", 0L);
+                if (when > System.currentTimeMillis()) {
+                    scheduleReminder(context, item.getString("id"), item.optString("title", "تذكير من وَذَكِّرْ"),
+                        item.optString("body", "حان موعد وردك اليومي"), when, item.optBoolean("repeatDaily", false));
+                } else if (!item.optBoolean("repeatDaily", false)) {
+                    cancelReminder(context, item.optString("id", key.substring("reminder_".length())));
+                } else {
+                    java.util.Calendar next = java.util.Calendar.getInstance();
+                    next.setTimeInMillis(when);
+                    java.util.Calendar now = java.util.Calendar.getInstance();
+                    next.set(java.util.Calendar.YEAR, now.get(java.util.Calendar.YEAR));
+                    next.set(java.util.Calendar.MONTH, now.get(java.util.Calendar.MONTH));
+                    next.set(java.util.Calendar.DAY_OF_MONTH, now.get(java.util.Calendar.DAY_OF_MONTH));
+                    if (next.getTimeInMillis() <= System.currentTimeMillis()) next.add(java.util.Calendar.DAY_OF_YEAR, 1);
+                    scheduleReminder(context, item.getString("id"), item.optString("title", "تذكير من وَذَكِّرْ"),
+                        item.optString("body", "حان موعد وردك اليومي"), next.getTimeInMillis(), true);
+                }
+            } catch (Exception ignored) { }
+        }
     }
 
     public static void scheduleFacebookPost(Context context, String id, String postText, String time, String days, String title) {
