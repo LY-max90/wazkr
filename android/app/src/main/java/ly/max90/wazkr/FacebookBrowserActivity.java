@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
@@ -23,6 +25,8 @@ public class FacebookBrowserActivity extends Activity {
     private EditText address;
     private TextView status;
     private String pendingPost = "";
+    private boolean inserting = false;
+    private final Handler handler = new Handler(Looper.getMainLooper());
     private static final String START = "https://m.facebook.com/";
 
     @Override public void onCreate(Bundle state) {
@@ -72,6 +76,9 @@ public class FacebookBrowserActivity extends Activity {
             @Override public void onPageFinished(WebView view, String url) {
                 address.setText(url);
                 CookieManager.getInstance().flush();
+                if (!pendingPost.isEmpty() && !inserting) {
+                    handler.postDelayed(() -> insertPendingPost(), 900);
+                }
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return false;
@@ -80,7 +87,7 @@ public class FacebookBrowserActivity extends Activity {
         root.addView(browser, new LinearLayout.LayoutParams(-1, 0, 1));
 
         status = new TextView(this);
-        status.setText("افتح إنشاء منشور في فيسبوك، ثم أدرج النص. يتطلب النشر التلقائي تفعيل خدمة إمكانية الوصول.");
+        status.setText("سجّل الدخول مرة واحدة. عند إرسال منشور سيحاول التطبيق فتح محرر المنشور وإرساله تلقائياً.");
         status.setTextSize(12);
         status.setPadding(12, 8, 12, 8);
         status.setTextColor(Color.DKGRAY);
@@ -106,38 +113,44 @@ public class FacebookBrowserActivity extends Activity {
 
         pendingPost = getIntent().getStringExtra("wazkr_post_text");
         if (pendingPost == null) pendingPost = "";
-        if (!pendingPost.isEmpty()) status.setText("المنشور جاهز. افتح نافذة إنشاء منشور في فيسبوك ثم اضغط زر الإدراج والنشر.");
+        if (!pendingPost.isEmpty()) status.setText("جارٍ فتح محرر المنشور وإدراج النص...");
         if (state == null) browser.loadUrl(START);
         else browser.restoreState(state);
     }
 
     private void insertPendingPost() {
-        if (pendingPost == null || pendingPost.trim().isEmpty()) {
-            Toast.makeText(this, "لا يوجد نص منشور قادم من وَذَكِّرْ", Toast.LENGTH_LONG).show();
-            return;
-        }
+        if (pendingPost == null || pendingPost.trim().isEmpty() || inserting) return;
+        inserting = true;
+        getSharedPreferences("wazkr_auto", MODE_PRIVATE).edit().putBoolean("armed", false).apply();
         String quoted = org.json.JSONObject.quote(pendingPost);
         String js = "(function(){"
             + "var text=" + quoted + ";"
-            + "var all=Array.from(document.querySelectorAll('[contenteditable=true],[role=textbox],textarea'));"
-            + "var visible=all.filter(function(e){return !!(e.offsetWidth||e.offsetHeight||e.getClientRects().length);});"
-            + "var hints=['بم تفكر','اكتب','what\\'s on your mind','write something'];"
-            + "var target=visible.find(function(e){var s=((e.getAttribute('aria-label')||'')+' '+(e.getAttribute('placeholder')||'')).toLowerCase();return hints.some(function(h){return s.indexOf(h)>=0;});});"
-            + "if(!target) target=visible.find(function(e){return e.getAttribute('contenteditable')==='true'||e.getAttribute('role')==='textbox';});"
-            + "if(!target) return 'NOT_FOUND';"
-            + "target.focus();"
-            + "if(target.tagName==='TEXTAREA'){var setter=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set;setter.call(target,text);}"
-            + "else {target.innerHTML='';document.execCommand('insertText',false,text);}"
-            + "target.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:text}));"
-            + "return 'READY';"
+            + "function visible(e){return !!(e&&(e.offsetWidth||e.offsetHeight||e.getClientRects().length));}"
+            + "function findEditor(){var a=Array.from(document.querySelectorAll('[contenteditable=true],[role=textbox],textarea')).filter(visible);"
+            + "return a.find(function(e){var s=((e.getAttribute('aria-label')||'')+' '+(e.getAttribute('placeholder')||'')).toLowerCase();return /بم تفكر|اكتب|what.s on your mind|write something|create post/.test(s);})||a.find(function(e){return e.getAttribute('contenteditable')==='true'||e.getAttribute('role')==='textbox';});}"
+            + "var editor=findEditor();"
+            + "if(!editor){var triggers=Array.from(document.querySelectorAll('[role=button],button,a,div[tabindex]')).filter(visible);"
+            + "var trigger=triggers.find(function(e){var s=(e.innerText||e.getAttribute('aria-label')||'').trim().toLowerCase();return /بم تفكر|اكتب منشور|إنشاء منشور|what.s on your mind|create post/.test(s);});"
+            + "if(trigger)trigger.click();return 'OPENING';}"
+            + "editor.focus();"
+            + "if(editor.tagName==='TEXTAREA'||editor.tagName==='INPUT'){var proto=editor.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;var setter=Object.getOwnPropertyDescriptor(proto,'value').set;setter.call(editor,text);}"
+            + "else{editor.innerHTML='';document.execCommand('insertText',false,text);}"
+            + "editor.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:text}));"
+            + "editor.dispatchEvent(new Event('change',{bubbles:true}));return 'READY';"
             + "})()";
         browser.evaluateJavascript(js, value -> {
             if ("READY".equals(value) || "\"READY\"".equals(value)) {
                 getSharedPreferences("wazkr_auto", MODE_PRIVATE).edit().putBoolean("armed", true).apply();
-                status.setText("تم إدراج النص. يحاول وَذَكِّرْ الآن الضغط على زر النشر. تحقق من النتيجة داخل فيسبوك.");
+                status.setText("تم إدراج النص. يجري البحث عن زر «نشر» والضغط عليه تلقائياً. انتظر وتحقق من ظهور المنشور.");
                 pendingPost = "";
+                inserting = false;
+            } else if ("OPENING".equals(value) || "\"OPENING\"".equals(value)) {
+                status.setText("فتحنا محرر المنشور. جارٍ تجهيز النص تلقائياً...");
+                inserting = false;
+                handler.postDelayed(this::insertPendingPost, 700);
             } else {
-                status.setText("لم أجد مربع كتابة المنشور. افتح نافذة إنشاء منشور ثم أعد المحاولة.");
+                status.setText("لم أتمكن من فتح محرر المنشور تلقائياً. تأكد من تسجيل الدخول وأن صفحة فيسبوك اكتملت.");
+                inserting = false;
             }
         });
     }
@@ -165,6 +178,7 @@ public class FacebookBrowserActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        handler.removeCallbacksAndMessages(null);
         if (browser != null) browser.destroy();
         super.onDestroy();
     }
