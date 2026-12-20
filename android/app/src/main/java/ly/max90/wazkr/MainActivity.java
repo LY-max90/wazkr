@@ -191,7 +191,12 @@ public class MainActivity extends Activity {
                 getSharedPreferences("wazkr_daily_post", MODE_PRIVATE).edit()
                     .putString("config", config).putBoolean("enabled", true).apply();
                 scheduleDailyPost(MainActivity.this);
-                runOnUiThread(() -> Toast.makeText(MainActivity.this, "تم تفعيل المنشور اليومي الساعة 8 صباحاً", Toast.LENGTH_LONG).show());
+                runOnUiThread(() -> {
+                    if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                        requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 7403);
+                    } else requestExactAlarmAccess();
+                    Toast.makeText(MainActivity.this, "تم تفعيل المنشور اليومي الساعة 8 صباحاً", Toast.LENGTH_LONG).show();
+                });
             } catch (Exception e) {
                 runOnUiThread(() -> Toast.makeText(MainActivity.this, "تعذر حفظ إعداد المنشور اليومي", Toast.LENGTH_SHORT).show());
             }
@@ -235,7 +240,7 @@ public class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == 7401 || requestCode == 7402) requestExactAlarmAccess();
+        if (requestCode == 7401 || requestCode == 7402 || requestCode == 7403) requestExactAlarmAccess();
     }
 
     @Override protected void onResume() {
@@ -260,7 +265,6 @@ public class MainActivity extends Activity {
         next.set(Calendar.MINUTE, 0);
         next.set(Calendar.SECOND, 0);
         next.set(Calendar.MILLISECOND, 0);
-        if (!next.getTimeInMillisIsSet() ) { }
         if (next.getTimeInMillis() <= System.currentTimeMillis()) next.add(Calendar.DAY_OF_YEAR, 1);
         if (Build.VERSION.SDK_INT >= 31 && alarms.canScheduleExactAlarms())
             alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.getTimeInMillis(), pending);
