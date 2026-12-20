@@ -35,7 +35,7 @@ footer{text-align:center;color:#99a39d;font-size:10px;padding:16px}
 </style>
 </head>
 <body>
-<header><div class="top"><div><div class="brand">وذكر</div><div class="sub">منصة تنظيم الذكر والنشر الإسلامي</div></div><span class="pill">مجاني</span></div></header>
+<header><div class="top"><div><div class="brand">وذكر</div><div class="sub">منصة تنظيم الذكر والنشر الإسلامي</div></div><span class="pill" id="wzDatePill">التاريخ الهجري والميلادي</span></div></header>
 <main>
 <section id="home">
  <div class="stats">
@@ -46,8 +46,21 @@ footer{text-align:center;color:#99a39d;font-size:10px;padding:16px}
  <h2>مرحباً بك</h2>
  <div class="card"><h3>ابدأ بالتذكير اليوم</h3><p class="muted">تصفّح المكتبة، أضف منشوراتك، ونظّم أوقات النشر التي تريدها.</p><button class="primary" onclick="showTab('library')">تصفح المكتبة الإسلامية</button></div>
  
- <h2>ذكر مختار</h2><div class="card" id="dailyCard"></div><h2>قصة وعبرة اليوم</h2><div class="card" id="dailyStoryPreview"></div>
+ <h2>مواقيت الصلاة</h2>
+  <div class="card" id="wzPrayerHome"><p class="muted">جارٍ تحميل مواقيت الصلاة...</p><button class="secondary" onclick="showTab(&quot;prayerTimes&quot;)">عرض المواقيت كاملة</button></div>
+  <h2>ذكر مختار</h2><div class="card" id="dailyCard"></div><h2>قصة وعبرة اليوم</h2><div class="card" id="dailyStoryPreview"></div>
 </section>
+ <section id="prayerTimes" class="hidden">
+  <h2>مواقيت الصلاة في ليبيا</h2>
+  <div class="card">
+   <label for="wzPrayerCity">اختر المدينة</label>
+   <select id="wzPrayerCity"><option value="">جارٍ تحميل المدن...</option></select>
+   <div id="wzPrayerDate" class="muted"></div>
+   <div id="wzPrayerList"></div>
+   <p id="wzPrayerSource" class="source"></p>
+  </div>
+  <button class="secondary" style="width:100%" onclick="showTab(&quot;home&quot;)">العودة إلى الرئيسية</button>
+ </section>
 <section id="stories" class="hidden">
  <h2>قصص وعِبَر</h2>
  <p class="muted">اختر قسم القصص، ثم اختر القصة التي تريد قراءتها. ستجد نصها والعبرة منها ومصدرها.</p>
@@ -218,9 +231,11 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigato
 </script>
 <script src="./extras.js"></script>
 <script src="./features.js"></script>
-<script src="./enhancements.js">
+<script src="./enhancements.js"></script>
+<script>
 function wzPermission(kind){if(!window.AndroidWazkr||!AndroidWazkr.openPermissionSettings){alert('هذه الميزة متاحة داخل تطبيق أندرويد فقط.');return;}AndroidWazkr.openPermissionSettings(kind);}
 function wzRefreshPermissionStatus(){if(!window.AndroidWazkr||!AndroidWazkr.getPermissionStatus)return;try{const s=JSON.parse(AndroidWazkr.getPermissionStatus());const el=document.getElementById('wzPermissionStatus');if(el)el.textContent='حالة الصلاحيات: الظهور فوق التطبيقات '+(s.overlay?'مفعّل':'غير مفعّل')+' • استثناء البطارية '+(s.battery?'مفعّل':'غير مفعّل')+' • الإشعارات '+(s.notifications?'مفعّلة':'غير مفعّلة')+' • التنبيهات الدقيقة '+(s.exact?'مفعّلة':'غير مفعّلة');}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)wzRefreshPermissionStatus();});
 </script>
+<script src="./prayer-times.js"></script>
 </body></html>
