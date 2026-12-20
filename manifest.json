@@ -3,8 +3,8 @@
   "short_name": "وذكر",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#f5f3ec",
-  "theme_color": "#123d32",
+  "background_color": "#0B1F2A",
+  "theme_color": "#0B1F2A",
   "lang": "ar",
   "dir": "rtl",
   "icons": [
