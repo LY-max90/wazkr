@@ -110,7 +110,27 @@ public class FacebookBrowserActivity extends Activity {
                     handler.postDelayed(() -> insertPendingPost(), 900);
                 }
             }
+            private boolean isBlockedWrongSite(String url) {
+                try {
+                    String host = android.net.Uri.parse(url).getHost();
+                    return host != null && ("max90.github.io".equalsIgnoreCase(host)
+                        || host.toLowerCase(java.util.Locale.ROOT).endsWith(".max90.github.io"));
+                } catch (Exception ignored) { return false; }
+            }
+            @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) {
+                if (isBlockedWrongSite(url)) {
+                    view.stopLoading();
+                    status.setText("تم منع رابط غير صحيح. ارجع إلى فيسبوك أو وَذَكِّرْ.");
+                    view.post(() -> view.loadUrl(START));
+                    return;
+                }
+                super.onPageStarted(view, url, icon);
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                if (isBlockedWrongSite(request.getUrl().toString())) {
+                    status.setText("تم منع رابط غير صحيح لحماية وَذَكِّرْ.");
+                    return true;
+                }
                 return false;
             }
         });
