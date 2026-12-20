@@ -15,8 +15,8 @@ function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"
 const hijriFmt=new Intl.DateTimeFormat("en-u-ca-islamic-umalqura-nu-latn",{day:"numeric",month:"numeric",year:"numeric"});
 function hijriParts(d){const p={};hijriFmt.formatToParts(d).forEach(x=>{if(x.type==="day"||x.type==="month"||x.type==="year")p[x.type]=Number(x.value)});return p}
 function hijri(d){try{return new Intl.DateTimeFormat("ar-TN-u-ca-islamic-umalqura",{day:"numeric",month:"short"}).format(d)}catch(e){return ""}}
-const islamicDays={"1-1":"رأس السنة الهجرية","10-1":"يوم عاشوراء","12-3":"ذكرى المولد النبوي (بحسب التقويم)","27-7":"ذكرى الإسراء والمعراج (بحسب التقويم)","1-9":"أول رمضان — بداية الشهر (تقديري)","17-9":"ذكرى غزوة بدر","27-9":"ليلة 27 من رمضان؛ وليلة القدر تُلتمس في العشر الأواخر","1-10":"عيد الفطر المبارك","9-12":"يوم عرفة","10-12":"عيد الأضحى المبارك"};
-function islamicName(d){const p=hijriParts(d);return islamicDays[p.day+"-"+p.month]||""}
+const islamicDays={"1-1":"رأس السنة الهجرية","10-1":"يوم عاشوراء","12-3":"ذكرى المولد النبوي (بحسب التقويم)","27-7":"ذكرى الإسراء والمعراج (بحسب التقويم)","1-9":"بداية شهر رمضان (تقديري)","27-9":"إحدى ليالي العشر الأواخر؛ لا تتعين ليلة القدر بتاريخ محدد","1-10":"عيد الفطر المبارك","9-12":"يوم عرفة","10-12":"عيد الأضحى المبارك"};
+function islamicName(d){const p=hijriParts(d);if(p.month===12&&p.day>=1&&p.day<=10)return "العشر الأوائل من ذي الحجة";if(p.month===12&&p.day>=11&&p.day<=13)return "أيام التشريق";return islamicDays[p.day+"-"+p.month]||""}
 function renderEvents(){const m=cursor.getFullYear()+"-"+String(cursor.getMonth()+1).padStart(2,"0"),a=events().filter(x=>x.date.startsWith(m)).sort((x,y)=>x.date.localeCompare(y.date)),box=$("wzCalEvents");box.innerHTML=a.length?a.map(x=>"<div class='row' style='padding:8px 0;border-bottom:1px solid var(--line)'><span style='flex:1'>"+safeText(x.title)+"<small class='muted'>"+safeText(x.date)+"</small></span><button class='secondary' data-edit='"+safeText(x.id)+"'>تعديل</button><button class='danger' data-del='"+safeText(x.id)+"'>حذف</button></div>").join(""):"<p class='muted'>لا توجد مواعيد محفوظة لهذا الشهر.</p>";box.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{const x=events().find(v=>v.id===b.dataset.edit);if(x){editId=x.id;$("wzCalDate").value=x.date;$("wzCalName").value=x.title;$("wzCalSave").textContent="حفظ التعديل"}});box.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{localStorage.setItem(key,JSON.stringify(events().filter(v=>v.id!==b.dataset.del)));draw()})}
 function draw(){const now=new Date();$("wzBothDates").textContent="اليوم: "+now.toLocaleDateString("ar-LY",{weekday:"long",year:"numeric",month:"long",day:"numeric"})+" | "+new Intl.DateTimeFormat("ar-TN-u-ca-islamic-umalqura",{day:"numeric",month:"long",year:"numeric"}).format(now)+" هـ";$("wzCalTitle").textContent=new Intl.DateTimeFormat("ar",{month:"long",year:"numeric"}).format(cursor);const grid=$("wzCalGrid");grid.innerHTML=["الأحد","الإثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"].map(x=>"<div class='wz-cal-head'>"+x+"</div>").join("");const first=new Date(cursor.getFullYear(),cursor.getMonth(),1),offset=first.getDay(),nDays=new Date(cursor.getFullYear(),cursor.getMonth()+1,0).getDate(),monthly=[];for(let i=0;i<offset;i++)grid.insertAdjacentHTML("beforeend","<div></div>");for(let n=1;n<=nDays;n++){const d=new Date(cursor.getFullYear(),cursor.getMonth(),n),date=iso(d),national=(d.getMonth()===1&&n===17)?"17 فبراير":(d.getMonth()===9&&n===23)?"التحرير":(d.getMonth()===11&&n===24)?"الاستقلال":"",islamic=islamicName(d),count=events().filter(x=>x.date===date).length,b=document.createElement("button");b.className="wz-cal-day"+(date===iso(now)?" today":"")+(national||islamic?" holiday":"");b.innerHTML="<b>"+n+"</b><small>"+safeText(hijri(d))+"</small>"+(islamic?"<small>"+safeText(islamic)+"</small>":"")+(national?"<small>"+national+"</small>":"")+(count?"<small>"+count+" موعد</small>":"");b.onclick=()=>{$("wzCalDate").value=date};grid.appendChild(b);if(islamic)monthly.push("<p><b>"+date+"</b> — "+safeText(islamic)+"</p>")} $("wzIslamicEvents").innerHTML=monthly.length?monthly.join(""):"<p class='muted'>لا توجد مناسبة إسلامية مدرجة في هذا الشهر.</p>";renderEvents()}
 $("wzCalPrev").onclick=()=>{cursor.setMonth(cursor.getMonth()-1);draw()};$("wzCalNext").onclick=()=>{cursor.setMonth(cursor.getMonth()+1);draw()};$("wzCalSave").onclick=()=>{const date=$("wzCalDate").value,title=$("wzCalName").value.trim();if(!date||!title)return alert("أدخل التاريخ واسم الموعد.");const a=events();if(editId){const x=a.find(v=>v.id===editId);if(x){x.date=date;x.title=title}}else a.push({id:"ev"+Date.now(),date,title});localStorage.setItem(key,JSON.stringify(a));editId="";$("wzCalName").value="";$("wzCalSave").textContent="حفظ الموعد";const d=new Date(date+"T12:00:00");cursor=new Date(d.getFullYear(),d.getMonth(),1);draw()};draw();
@@ -40,4 +40,69 @@ function showExtra(id){document.querySelectorAll("main section").forEach(s=>s.cl
 $("wzGoLibrary").onclick=()=>{if(typeof window.showTab==="function")window.showTab("library")};$("wzGoCal").onclick=()=>showExtra("wzCalendarV134");$("wzGoFacebook").onclick=()=>{if(window.AndroidWazkr&&typeof window.AndroidWazkr.openFacebookBrowser==="function")window.AndroidWazkr.openFacebookBrowser();else alert("متصفح فيسبوك المدمج يعمل داخل تطبيق Android.")};
 addTab("wzCalendarV134","التقويم");
 const oldShow=window.showTab;window.showTab=function(id){if(id==="wzCalendarV134"){showExtra(id);return}if(typeof oldShow==="function")oldShow(id)};
+
+/* Wazkr completion: curated hadith qudsi, dedicated ruqya, and post preview. */
+const wzQudsi=[
+ {cat:"أحاديث قدسية صحيحة",text:"قال الله تعالى: أنا عند ظن عبدي بي، وأنا معه إذا ذكرني؛ فإن ذكرني في نفسه ذكرته في نفسي، وإن ذكرني في ملإ ذكرته في ملإ خير منهم.",source:"صحيح البخاري (7405)، وصحيح مسلم (2675)",kind:"حديث قدسي صحيح"},
+ {cat:"أحاديث قدسية صحيحة",text:"قال الله تعالى: قسمت الصلاة بيني وبين عبدي نصفين، ولعبدي ما سأل؛ فإذا قال العبد: الحمد لله رب العالمين، قال الله: حمدني عبدي...",source:"صحيح مسلم (395) — مقتطف من الحديث",kind:"حديث قدسي صحيح"},
+ {cat:"أحاديث قدسية صحيحة",text:"قال الله تعالى: يا عبادي، إني حرمت الظلم على نفسي، وجعلته بينكم محرماً، فلا تظالموا.",source:"صحيح مسلم (2577)",kind:"حديث قدسي صحيح"},
+ {cat:"أحاديث قدسية صحيحة",text:"قال الله تعالى: يا ابن آدم، إنك ما دعوتني ورجوتني غفرت لك على ما كان منك ولا أبالي.",source:"جامع الترمذي (3540)، وقال: حسن غريب",kind:"حديث قدسي حسن"}
+];
+if(typeof seed!=="undefined"&&Array.isArray(seed)){
+ wzQudsi.forEach(x=>{if(!seed.some(y=>y.text===x.text))seed.push(x)});
+ const f=$("filter");if(f)wzQudsi.forEach(x=>{if(![...f.options].some(o=>o.value===x.cat))f.add(new Option(x.cat,x.cat))});
+ if(typeof window.updateCounts==="function")window.updateCounts();
+ if(typeof window.renderLibrary==="function")window.renderLibrary();
+}
+const wzRuqyaGroups={
+ "الرقية العامة":[
+  ["سورة الفاتحة","بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ ۝ الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ ۝ الرَّحْمَٰنِ الرَّحِيمِ ۝ مَالِكِ يَوْمِ الدِّينِ ۝ إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ ۝ اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ ۝ صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ","القرآن الكريم — ثبتت الرقية بها في صحيح البخاري"],
+  ["آية الكرسي","اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ ۗ مَنْ ذَا الَّذِي يَشْفَعُ عِنْدَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَيْءٍ مِنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ ۖ وَلَا يَئُودُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيمُ","سورة البقرة، الآية 255"],
+  ["سورة الإخلاص","قُلْ هُوَ اللَّهُ أَحَدٌ ۝ اللَّهُ الصَّمَدُ ۝ لَمْ يَلِدْ وَلَمْ يُولَدْ ۝ وَلَمْ يَكُنْ لَهُ كُفُوًا أَحَدٌ","القرآن الكريم — سورة الإخلاص"],
+  ["سورة الفلق","قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ ۝ مِنْ شَرِّ مَا خَلَقَ ۝ وَمِنْ شَرِّ غَاسِقٍ إِذَا وَقَبَ ۝ وَمِنْ شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ ۝ وَمِنْ شَرِّ حَاسِدٍ إِذَا حَسَدَ","القرآن الكريم — سورة الفلق"],
+  ["سورة الناس","قُلْ أَعُوذُ بِرَبِّ النَّاسِ ۝ مَلِكِ النَّاسِ ۝ إِلَٰهِ النَّاسِ ۝ مِنْ شَرِّ الْوَسْوَاسِ الْخَنَّاسِ ۝ الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ ۝ مِنَ الْجِنَّةِ وَالنَّاسِ","القرآن الكريم — سورة الناس"]
+ ],
+ "رقية المريض وموضع الألم":[
+  ["دعاء الشفاء","اللَّهُمَّ رَبَّ النَّاسِ، أَذْهِبِ الْبَأْسَ، اشْفِ أَنْتَ الشَّافِي، لَا شِفَاءَ إِلَّا شِفَاؤُكَ، شِفَاءً لَا يُغَادِرُ سَقَمًا.","صحيح البخاري (5743)، وصحيح مسلم (2191)"],
+  ["الاستعاذة عند الألم","ضع يدك على موضع الألم وقل: بِسْمِ اللَّهِ (ثلاث مرات)، ثم قل سبع مرات: أَعُوذُ بِعِزَّةِ اللَّهِ وَقُدْرَتِهِ مِنْ شَرِّ مَا أَجِدُ وَأُحَاذِرُ.","صحيح مسلم (2202)"],
+  ["دعاء الرقية","بِسْمِ اللَّهِ أَرْقِيكَ، مِنْ كُلِّ شَيْءٍ يُؤْذِيكَ، مِنْ شَرِّ كُلِّ نَفْسٍ أَوْ عَيْنِ حَاسِدٍ، اللَّهُ يَشْفِيكَ، بِسْمِ اللَّهِ أَرْقِيكَ.","صحيح مسلم (2186)"]
+ ],
+ "ما يُقرأ للتحصين من العين والحسد":[
+  ["المعوذات","سورة الإخلاص، وسورة الفلق، وسورة الناس.","القرآن الكريم؛ من أذكار النبي ﷺ الثابتة"],
+  ["دعاء التعوذ","أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّةِ مِنْ كُلِّ شَيْطَانٍ وَهَامَّةٍ، وَمِنْ كُلِّ عَيْنٍ لَامَّةٍ.","صحيح البخاري (3371)"],
+  ["دعاء الرقية","بِسْمِ اللَّهِ أَرْقِيكَ، مِنْ كُلِّ شَيْءٍ يُؤْذِيكَ، مِنْ شَرِّ كُلِّ نَفْسٍ أَوْ عَيْنِ حَاسِدٍ، اللَّهُ يَشْفِيكَ، بِسْمِ اللَّهِ أَرْقِيكَ.","صحيح مسلم (2186)"]
+ ]
+};
+addSection("wzRuqya","<h2>الرقية الشرعية</h2><div class='card'><p class='muted'>اختر ما تريد قراءته. هذه آيات وأدعية ثابتة، والرقية تكون بالقرآن والدعاء المشروع دون طلاسم أو تشخيص للمرض.</p><label for='wzRuqyaType'>نوع القراءة</label><select id='wzRuqyaType'></select><div id='wzRuqyaContent'></div><p class='notice'>تنبيه: الأعراض أو المرض لا تثبت وحدها وجود عين أو سحر أو مس. الرقية لا تغني عن التشخيص والعلاج الطبي.</p></div>");
+const wzRuqyaSelect=$("wzRuqyaType"),wzRuqyaContent=$("wzRuqyaContent");
+Object.keys(wzRuqyaGroups).forEach(k=>wzRuqyaSelect.add(new Option(k,k)));
+function drawWzRuqya(){
+ const group=wzRuqyaGroups[wzRuqyaSelect.value]||[];
+ wzRuqyaContent.innerHTML=group.map((v,i)=>"<div class='item'><h3>"+safeText(v[0])+"</h3><p class='quote'>"+safeText(v[1])+"</p><p class='source'>المصدر: "+safeText(v[2])+"</p><button class='secondary' type='button' data-wz-copy='"+i+"'>نسخ النص</button></div>").join("");
+ wzRuqyaContent.querySelectorAll("[data-wz-copy]").forEach(b=>b.onclick=()=>{const v=group[Number(b.dataset.wzCopy)];if(typeof window.copyText==="function")window.copyText(v[0]+"\n"+v[1]+"\nالمصدر: "+v[2])});
+}
+wzRuqyaSelect.addEventListener("change",drawWzRuqya);drawWzRuqya();
+addTab("wzRuqya","الرقية");
+const ruqyaShortcut=document.createElement("div");ruqyaShortcut.className="card";ruqyaShortcut.innerHTML="<h3>الرقية الشرعية</h3><p class='muted'>آيات وأدعية ثابتة للقراءة والنسخ.</p><button class='secondary' type='button' id='wzOpenRuqya'>فتح الرقية الشرعية</button>";home.appendChild(ruqyaShortcut);
+$("wzOpenRuqya").onclick=()=>window.showTab("wzRuqya");
+
+/* Preview the exact text that will be scheduled, updating as the user edits. */
+const scheduleText=$("scheduleCustomText"),scheduleType=$("scheduleType");
+if(scheduleText&&scheduleType&&!$("wzSchedulePreview")){
+ const preview=document.createElement("div");preview.id="wzSchedulePreview";preview.className="card";preview.style.marginTop="10px";preview.innerHTML="<h3>معاينة المنشور قبل النشر</h3><div id='wzPreviewTitle' class='tag'>محتوى المكتبة</div><p id='wzPreviewText' class='quote'></p><p id='wzPreviewSource' class='source'></p>";
+ scheduleText.insertAdjacentElement("afterend",preview);
+ const updatePreview=()=>{
+  const custom=scheduleText.value.trim(),type=scheduleType.value;let item=null;
+  if(custom)item={title:"منشور مخصص",text:custom,source:"النص الذي كتبته"};
+  else if(type==="منشوراتي الخاصة")item=data.mine[0]||null;
+  else{const options=seed.filter(x=>x.cat===type);item=options.length?options[data.schedules.length%options.length]:null}
+  $("wzPreviewTitle").textContent=item?(item.title||item.cat||type):type;
+  $("wzPreviewText").textContent=item?(item.text||""):"لا يوجد محتوى في هذا القسم بعد.";
+  $("wzPreviewSource").textContent=item?(item.source||""):"اختر قسماً آخر أو أضف محتوى.";
+ };
+ scheduleText.addEventListener("input",updatePreview);scheduleType.addEventListener("change",updatePreview);updatePreview();
+ const originalAddSchedule=window.addSchedule;
+ window.addSchedule=function(){const before=data.schedules.length;originalAddSchedule();if(data.schedules.length>before){scheduleText.value="";updatePreview()}};
+}
+
 })();
