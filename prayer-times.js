@@ -71,11 +71,11 @@
         prayerData=fresh;try{await writeCache(fresh)}catch(e){}
         fillCities();
       }
-      if($('wzPrayerSource'))$('wzPrayerSource').textContent='المصدر: الهيئة العامة للأوقاف والشؤون الإسلامية • تجميع: dhikr.ly • تُحفظ البيانات على الجهاز للاستخدام دون إنترنت.';
+      if($('wzPrayerSource'))$('wzPrayerSource').style.display='none';
     }catch(error){
       if(home)home.innerHTML='<p class="notice">تعذر تحميل قاعدة المواقيت الآن. تحقق من اتصال الإنترنت ثم أعد فتح التطبيق.</p>';
       if($('wzPrayerList'))$('wzPrayerList').textContent='لم يتم تحميل بيانات المواقيت بعد.';
-      if($('wzPrayerSource'))$('wzPrayerSource').textContent='قاعدة البيانات: dhikr.ly — الترخيص CC BY 4.0.';
+      if($('wzPrayerSource'))$('wzPrayerSource').style.display='none';
     }
   }
   function refresh(){const d=libyaDate();updateDate(d);if(prayerData&&selectedCity){const day=getDay(selectedCity,d);if(day)renderTimes(day,d)}}
