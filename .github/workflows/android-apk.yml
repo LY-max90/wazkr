@@ -57,40 +57,7 @@ jobs:
 
           echo "Reading package metadata..."
           BADGING_OUTPUT=$("$AAPT2" dump badging "$APK_PATH")
-          BADGING=${BADGING_OUTPUT%%          echo "$BADGING"
-
-          echo "$BADGING" | grep -Fq "package: name='$EXPECTED_APP_ID'" || {
-            echo "ERROR: Unexpected applicationId"
-            exit 1
-          }
-
-          VERSION_NAME=$(echo "$BADGING" | sed -n "s/.*versionName='\\([^']*\\)'.*/\\1/p")
-          VERSION_CODE=$(echo "$BADGING" | sed -n "s/.*versionCode='\\([^']*\\)'.*/\\1/p")
-          test -n "$VERSION_NAME"
-          test -n "$VERSION_CODE"
-
-          echo "Verified version: $VERSION_NAME (code $VERSION_CODE)"
-          echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
-          echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: wazkr-android-${{ env.VERSION_NAME }}
-          path: |
-            android/app/build/outputs/apk/release/app-release.apk
-            android/app/build/outputs/apk/release/app-debug.apk
-          if-no-files-found: error
-      - name: Publish GitHub release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ env.VERSION_NAME }}
-          name: وَذَكِّرْ ${{ env.VERSION_NAME }} (build ${{ env.VERSION_CODE }})
-          body: "APK verified: signature valid, applicationId and version metadata checked. Signed with the project persistent key."
-          files: |
-            android/app/build/outputs/apk/release/app-release.apk
-            android/app/build/outputs/apk/release/app-debug.apk
-          fail_on_unmatched_files: true
-\n'*}
+          BADGING=$(printf '%s\n' "$BADGING_OUTPUT" | grep -m1 "^package:")
           echo "$BADGING"
 
           echo "$BADGING" | grep -Fq "package: name='$EXPECTED_APP_ID'" || {
@@ -98,8 +65,8 @@ jobs:
             exit 1
           }
 
-          VERSION_NAME=$(echo "$BADGING" | sed -n "s/.*versionName='\\([^']*\\)'.*/\\1/p")
-          VERSION_CODE=$(echo "$BADGING" | sed -n "s/.*versionCode='\\([^']*\\)'.*/\\1/p")
+          VERSION_NAME=$(printf '%s\n' "$BADGING" | sed -n "s/.*versionName='\\([^']*\\)'.*/\\1/p")
+          VERSION_CODE=$(printf '%s\n' "$BADGING" | sed -n "s/.*versionCode='\\([^']*\\)'.*/\\1/p")
           test -n "$VERSION_NAME"
           test -n "$VERSION_CODE"
 
