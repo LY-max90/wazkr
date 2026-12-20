@@ -50,7 +50,7 @@ footer{text-align:center;color:#99a39d;font-size:10px;padding:16px}
 </section>
 <section id="stories" class="hidden">
  <h2>قصص وعِبَر</h2>
- <p class="muted">اقرأ القصة كاملة، وتأمل العبرة المستفادة منها، مع توثيق مصدرها من القرآن الكريم أو السنة الصحيحة.</p>
+ <p class="muted">اختر قسم القصص، ثم اختر القصة التي تريد قراءتها. ستجد نصها والعبرة منها ومصدرها.</p>
  <div id="storiesList"></div>
  <button class="secondary" style="width:100%;margin:8px 0 18px" onclick="showTab('home')">العودة إلى الرئيسية</button>
 </section>
@@ -132,10 +132,38 @@ function save(){ensureIds();localStorage.setItem('wazkr_data',JSON.stringify(dat
 function openFacebookBrowser(){if(window.AndroidWazkr&&typeof window.AndroidWazkr.openFacebookBrowser==='function'){window.AndroidWazkr.openFacebookBrowser();return}alert('المتصفح المدمج متاح داخل تطبيق وذكر لنظام Android بعد تثبيت ملف APK.');}
 function sendPostToFacebook(i){const p=data.mine[i];if(!p||!p.text)return;if(!window.AndroidWazkr||typeof window.AndroidWazkr.prepareFacebookPost!=='function'){alert('هذه الخاصية تحتاج إلى نسخة Android من وذكر.');return}if(!confirm('فتح متصفح فيسبوك وإرسال نص المنشور لإدراجه؟'))return;window.AndroidWazkr.prepareFacebookPost(p.text)}
 function updateCounts(){document.getElementById('countContent').textContent=seed.length;document.getElementById('countMine').textContent=data.mine.length;document.getElementById('countSchedule').textContent=data.schedules.length}
+let storiesView={screen:"categories",category:""};
 function renderStories(){
  const el=document.getElementById('storiesList');
- el.innerHTML=stories.map((s,i)=>`<div class="card"><span class="tag">${esc(s.category||"قصة")}</span><h3 style="margin-top:8px">${esc(s.title)}</h3><p class="muted">القصة كاملة</p><p class="quote story-text">${esc(s.story||s.summary)}</p><div class="notice"><b>العبرة المستفادة:</b> ${esc(s.lesson)}</div><p class="source">المصدر: ${esc(s.source)}</p><div class="actions"><button class="secondary" type="button" onclick="copyText(${jsArg(s.title+'\n'+(s.story||s.summary)+'\nالعبرة: '+s.lesson+'\nالمصدر: '+s.source)})">نسخ القصة كاملة</button><button class="secondary" type="button" onclick="saveStoryPost(${i})">إضافة لمنشوراتي</button></div></div>`).join('');
+ if(!el)return;
+ const categories=[
+  {key:"من القرآن الكريم",title:"قصص من القرآن الكريم",desc:"قصص الأنبياء والأمم التي ورد ذكرها في القرآن الكريم",icon:"۞"},
+  {key:"من السنة الصحيحة",title:"قصص من السنة النبوية",desc:"قصص ثابتة وردت في الأحاديث الصحيحة",icon:"ﷺ"}
+ ];
+ if(storiesView.screen==="categories"){
+  el.innerHTML=categories.map(c=>{
+   const count=stories.filter(s=>s.category===c.key).length;
+   return `<button class="card" style="display:block;width:100%;text-align:right;border:1px solid var(--line);cursor:pointer;margin-bottom:10px" onclick="openStoryCategory('${c.key}')"><span class="tag">${c.icon}</span><h3 style="margin:9px 0 5px">${c.title}</h3><p class="muted">${c.desc}</p><b>${count} قصة</b></button>`;
+  }).join('');
+  return;
+ }
+ if(storiesView.screen==="list"){
+  const items=stories.map((s,i)=>({...s,index:i})).filter(s=>s.category===storiesView.category);
+  el.innerHTML=`<button class="secondary" style="width:100%;margin-bottom:12px" onclick="backToStoryCategories()">← جميع أقسام القصص</button><h3>${esc(storiesView.category==="من القرآن الكريم"?"قصص من القرآن الكريم":"قصص من السنة النبوية")}</h3>`+
+   (items.length?items.map(s=>`<button class="card" style="display:block;width:100%;text-align:right;cursor:pointer;margin-bottom:9px" onclick="openStory(${s.index})"><h3>${esc(s.title)}</h3><p class="muted">${esc(s.summary||"اقرأ القصة كاملة")}</p><span class="source">المصدر: ${esc(s.source)}</span><p style="color:var(--green);font-weight:700;margin-bottom:0">اقرأ القصة ←</p></button>`).join(''):'<div class="card muted">ستضاف القصص الموثقة لهذا القسم تباعًا.</div>');
+  return;
+ }
+ if(storiesView.screen==="detail"){
+  const s=stories[storiesView.index];
+  if(!s){storiesView={screen:"categories",category:""};renderStories();return}
+  const full=s.story||s.summary||"";
+  el.innerHTML=`<button class="secondary" style="width:100%;margin-bottom:12px" onclick="backToStoryList()">← العودة إلى قائمة القصص</button><div class="card"><span class="tag">${esc(s.category||"قصة")}</span><h3 style="margin-top:10px">${esc(s.title)}</h3><p class="quote story-text" style="white-space:pre-line;line-height:2.1">${esc(full)}</p><div class="notice"><b>العبرة المستفادة:</b><p style="margin:6px 0 0">${esc(s.lesson||"")}</p></div><p class="source">المصدر: ${esc(s.source||"")}</p><div class="actions"><button class="secondary" type="button" onclick="copyText(${jsArg(s.title+'\\n'+full+'\\nالعبرة: '+s.lesson+'\\nالمصدر: '+s.source)})">نسخ القصة كاملة</button><button class="secondary" type="button" onclick="saveStoryPost(${storiesView.index})">إضافة لمنشوراتي</button></div></div>`;
+ }
 }
+function openStoryCategory(category){storiesView={screen:"list",category};renderStories()}
+function backToStoryCategories(){storiesView={screen:"categories",category:""};renderStories()}
+function openStory(index){storiesView={screen:"detail",category:storiesView.category,index};renderStories()}
+function backToStoryList(){storiesView={screen:"list",category:storiesView.category};renderStories()}
 function saveStoryPost(i){const s=stories[i];if(!s)return;data.mine.unshift({id:crypto.randomUUID(),title:s.title+' — قصة وعبرة',text:(s.story||s.summary)+'\n\nالعبرة: '+s.lesson+'\nالمصدر: '+s.source,created:new Date().toLocaleString('ar')});save();wzShowMessage('تمت إضافة القصة إلى منشوراتك','تمت الإضافة')}
 function showTab(id){document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));if(id==='library')renderLibrary();if(id==='stories')renderStories();if(id==='posts')renderPosts();if(id==='schedule')renderSchedules();window.scrollTo(0,0)}
 function jsArg(value){return JSON.stringify(String(value)).replace(/&/g,'&amp;').replace(/'/g,'&#39;').replace(/</g,'\\u003c').replace(/>/g,'\\u003e')}
