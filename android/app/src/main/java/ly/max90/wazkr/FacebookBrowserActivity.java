@@ -2,6 +2,8 @@ package ly.max90.wazkr;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.BroadcastReceiver;
+import android.content.IntentFilter;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Build;
@@ -30,6 +32,22 @@ public class FacebookBrowserActivity extends Activity {
     private boolean inserting = false;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private static final String START = "https://m.facebook.com/";
+    public static final String ACTION_FACEBOOK_POST_CLICKED = "ly.max90.wazkr.FACEBOOK_POST_CLICKED";
+    private boolean autoCloseAfterPublish = false;
+    private boolean publishReceiverRegistered = false;
+    private final BroadcastReceiver publishReceiver = new BroadcastReceiver() {
+        @Override public void onReceive(android.content.Context context, Intent intent) {
+            if (autoCloseAfterPublish) closeAfterPublish();
+        }
+    };
+
+    private void closeAfterPublish() {
+        if (!autoCloseAfterPublish || isFinishing()) return;
+        status.setText("تم الضغط على زر النشر. جارٍ إغلاق شاشة فيسبوك والعودة إلى شاشة القفل...");
+        handler.postDelayed(() -> {
+            if (!isFinishing()) finish();
+        }, 4500);
+    }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -123,6 +141,12 @@ public class FacebookBrowserActivity extends Activity {
         root.addView(backToApp, new LinearLayout.LayoutParams(-1, -2));
         setContentView(root);
 
+        autoCloseAfterPublish = getIntent().getBooleanExtra("wazkr_auto_start", false);
+        IntentFilter publishFilter = new IntentFilter(ACTION_FACEBOOK_POST_CLICKED);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(publishReceiver, publishFilter, RECEIVER_NOT_EXPORTED);
+        else registerReceiver(publishReceiver, publishFilter);
+        publishReceiverRegistered = true;
+
         pendingPost = getIntent().getStringExtra("wazkr_post_text");
         if (pendingPost == null) pendingPost = "";
         if (!pendingPost.isEmpty()) status.setText("جارٍ فتح محرر المنشور وإدراج النص...");
@@ -189,6 +213,7 @@ public class FacebookBrowserActivity extends Activity {
                 getSharedPreferences("wazkr_auto", MODE_PRIVATE).edit().putBoolean("armed", false).apply();
                 status.setText("أرسل المتصفح أمر الضغط على زر «نشر». تحقق من ظهور المنشور في صفحتك.");
                 Toast.makeText(this, "تمت محاولة الضغط على زر نشر في فيسبوك.", Toast.LENGTH_LONG).show();
+                closeAfterPublish();
             } else {
                 handler.postDelayed(() -> pollFacebookPublishButton(attempt + 1), 600);
             }
@@ -229,6 +254,10 @@ public class FacebookBrowserActivity extends Activity {
 
     @Override protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
+        if (publishReceiverRegistered) {
+            try { unregisterReceiver(publishReceiver); } catch (Exception ignored) { }
+            publishReceiverRegistered = false;
+        }
         if (browser != null) browser.destroy();
         super.onDestroy();
     }
