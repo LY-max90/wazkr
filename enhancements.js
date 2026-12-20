@@ -88,6 +88,7 @@ $("wzOpenRuqya").onclick=()=>window.showTab("wzRuqya");
 
 /* Preview the exact text that will be scheduled, updating as the user edits. */
 const scheduleText=$("scheduleCustomText"),scheduleType=$("scheduleType");
+if(scheduleType&&typeof seed!=="undefined"){const known=new Set([...scheduleType.options].map(o=>o.value));[...new Set(seed.map(x=>x.cat).filter(Boolean))].forEach(cat=>{if(!known.has(cat))scheduleType.add(new Option(cat,cat))})}
 if(scheduleText&&scheduleType&&!$("wzSchedulePreview")){
  const preview=document.createElement("div");preview.id="wzSchedulePreview";preview.className="card";preview.style.marginTop="10px";preview.innerHTML="<h3>معاينة المنشور قبل النشر</h3><div id='wzPreviewTitle' class='tag'>محتوى المكتبة</div><p id='wzPreviewText' class='quote'></p><p id='wzPreviewSource' class='source'></p>";
  scheduleText.insertAdjacentElement("afterend",preview);
