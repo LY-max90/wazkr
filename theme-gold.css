@@ -1,0 +1,144 @@
+/* وَذَكِّرْ — Navy & Gold visual theme
+   Presentation only: keeps existing HTML, JavaScript, data and navigation intact. */
+:root {
+  --green: #0b1f2a;
+  --green2: #163747;
+  --gold: #c9a24d;
+  --bg: #0b1f2a;
+  --card: #112a38;
+  --ink: #f4f1ea;
+  --muted: #b8c4cc;
+  --line: #49606b;
+  --wz-gold-bright: #e8c878;
+  --wz-gold-soft: rgba(232, 200, 120, .15);
+  color-scheme: dark;
+}
+html { background: var(--bg); }
+body {
+  background-color: var(--bg) !important;
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(201,162,77,.09), transparent 42%),
+    linear-gradient(135deg, rgba(255,255,255,.018) 25%, transparent 25%),
+    linear-gradient(225deg, rgba(255,255,255,.018) 25%, transparent 25%) !important;
+  background-size: auto, 28px 28px, 28px 28px !important;
+  color: var(--ink) !important;
+}
+header {
+  background: linear-gradient(135deg, #081923 0%, #102c3a 58%, #173c4b 100%) !important;
+  color: var(--ink);
+  border-bottom: 2px solid var(--gold);
+  border-radius: 0 0 26px 26px;
+  box-shadow: 0 8px 26px rgba(0,0,0,.28);
+}
+header:after {
+  content: "۞";
+  display: block;
+  position: absolute;
+  inset: auto 0 5px;
+  text-align: center;
+  color: rgba(232,200,120,.65);
+  font-size: 12px;
+  pointer-events: none;
+}
+.brand { color: var(--wz-gold-bright); text-shadow: 0 2px 12px #0008; }
+.sub, .source, .muted, footer { color: var(--muted) !important; }
+.pill {
+  color: var(--wz-gold-bright);
+  background: rgba(255,255,255,.04);
+  border: 1px solid rgba(201,162,77,.7);
+}
+h2, h3, label { color: var(--wz-gold-bright); }
+.stat, .card, .wz-home-tile, .wz-mini-tile, .tool-tile,
+.wz-cal-day, .wz-kahf-note, .wz-tafsir-result {
+  background: linear-gradient(155deg, #153342, #102936) !important;
+  color: var(--ink) !important;
+  border: 1px solid rgba(201,162,77,.68) !important;
+  border-radius: 15px !important;
+  box-shadow: 0 5px 18px rgba(0,0,0,.18), inset 0 1px rgba(255,255,255,.025);
+}
+.stat strong, .wz-counter, .tool-tile b, .wz-home-tile,
+.wz-home-tile strong, .wz-mini-tile, .wz-quran-ayah,
+.quote { color: var(--ink) !important; }
+.stat span, .wz-home-tile small, .mini, .wz-task-meta { color: var(--muted) !important; }
+.tabs {
+  background: #0d2330 !important;
+  border-top: 1px solid var(--gold) !important;
+  box-shadow: 0 -6px 20px rgba(0,0,0,.24);
+}
+.tabs button { color: var(--muted); }
+.tabs button.active { color: var(--wz-gold-bright); font-weight: 800; }
+.tabs b { color: inherit; }
+button, .btn { -webkit-tap-highlight-color: transparent; }
+.primary {
+  background: linear-gradient(135deg, #173c4b, #0b1f2a) !important;
+  color: #fff !important;
+  border: 1px solid var(--gold) !important;
+  border-radius: 12px;
+  box-shadow: inset 0 1px rgba(255,255,255,.12), 0 3px 10px rgba(0,0,0,.18);
+}
+.secondary {
+  background: #1a3948 !important;
+  color: var(--wz-gold-bright) !important;
+  border: 1px solid rgba(201,162,77,.75) !important;
+  border-radius: 11px;
+}
+.danger {
+  background: #442b2a !important;
+  color: #ffd9ca !important;
+  border: 1px solid #a96b54 !important;
+}
+input, select, textarea {
+  background: #0d2532 !important;
+  color: var(--ink) !important;
+  border: 1px solid #60737a !important;
+}
+input::placeholder, textarea::placeholder { color: #91a2a9; }
+input:focus, select:focus, textarea:focus {
+  outline: 2px solid rgba(232,200,120,.28);
+  border-color: var(--wz-gold-bright) !important;
+}
+option { background: #112a38; color: var(--ink); }
+.item { border-color: rgba(201,162,77,.28) !important; }
+.tag {
+  background: rgba(201,162,77,.14) !important;
+  color: var(--wz-gold-bright) !important;
+  border: 1px solid rgba(201,162,77,.55);
+}
+.quote, .story-text { color: #f4f1ea !important; }
+.notice {
+  background: #3b3323 !important;
+  color: #f0dba9 !important;
+  border: 1px solid rgba(201,162,77,.7) !important;
+}
+.success {
+  background: #18372f !important;
+  color: #d7eadf !important;
+  border: 1px solid #628b73 !important;
+}
+#wzPrayerHome, #wzPrayerList { color: var(--ink); }
+#wzPrayerHome .row, #wzPrayerList .row { border-color: rgba(201,162,77,.28) !important; }
+#wzPrayerHome strong, #wzPrayerList strong { color: var(--wz-gold-bright) !important; }
+#wzDeleteDialog > div {
+  background: #112a38 !important;
+  color: var(--ink) !important;
+  border: 1.5px solid var(--gold) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 18px 55px rgba(0,0,0,.55), inset 0 0 0 3px rgba(201,162,77,.12) !important;
+}
+#wzDeleteDialog h3 { color: var(--wz-gold-bright) !important; }
+#wzDeleteDialog p { color: var(--ink) !important; }
+#wzDeleteDialog > div:before {
+  content: "۞";
+  display: block;
+  color: var(--wz-gold-bright);
+  font-size: 22px;
+  line-height: 1;
+  margin: 0 auto 12px;
+}
+.wz-cal-day.today { border: 2px solid var(--wz-gold-bright) !important; }
+.wz-cal-day.holiday { background: #3b3323 !important; }
+.wz-ayah-marker { color: var(--wz-gold-bright) !important; }
+@media (prefers-reduced-motion: no-preference) {
+  button, .card, .stat { transition: border-color .18s ease, box-shadow .18s ease; }
+  button:active { transform: scale(.99); }
+}
