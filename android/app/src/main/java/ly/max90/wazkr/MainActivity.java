@@ -139,6 +139,63 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void cancelFacebookSchedule(String id) {
             if (id != null) runOnUiThread(() -> MainActivity.cancelFacebookSchedule(MainActivity.this, id));
         }
+        @JavascriptInterface public void openPermissionSettings(String kind) {
+            if (kind == null) return;
+            runOnUiThread(() -> {
+                Intent intent = new Intent();
+                try {
+                    switch (kind) {
+                        case "overlay":
+                            if (Build.VERSION.SDK_INT >= 23) {
+                                intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()));
+                            } else return;
+                            break;
+                        case "battery":
+                            intent = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+                            break;
+                        case "notifications":
+                            if (Build.VERSION.SDK_INT >= 26) {
+                                intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                                intent.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+                            } else {
+                                intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()));
+                            }
+                            break;
+                        case "exact":
+                            if (Build.VERSION.SDK_INT >= 31) {
+                                intent = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + getPackageName()));
+                            } else {
+                                intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()));
+                            }
+                            break;
+                        case "autostart":
+                            intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()));
+                            Toast.makeText(MainActivity.this, "ابحث عن خيار التشغيل التلقائي أو السماح بالنشاط في الخلفية ضمن إعدادات هاتفك", Toast.LENGTH_LONG).show();
+                            break;
+                        default: return;
+                    }
+                    startActivity(intent);
+                } catch (Exception e) {
+                    try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
+                    catch (Exception ignored) { Toast.makeText(MainActivity.this, "تعذر فتح إعدادات الصلاحية", Toast.LENGTH_SHORT).show(); }
+                }
+            });
+        }
+        @JavascriptInterface public String getPermissionStatus() {
+            boolean overlay = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(MainActivity.this);
+            android.os.PowerManager pm = (android.os.PowerManager) getSystemService(Context.POWER_SERVICE);
+            boolean battery = Build.VERSION.SDK_INT < 23 || (pm != null && pm.isIgnoringBatteryOptimizations(getPackageName()));
+            android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            boolean notifications = nm == null || nm.areNotificationsEnabled();
+            AlarmManager am = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+            boolean exact = Build.VERSION.SDK_INT < 31 || (am != null && am.canScheduleExactAlarms());
+            try {
+                JSONObject status = new JSONObject();
+                status.put("overlay", overlay); status.put("battery", battery);
+                status.put("notifications", notifications); status.put("exact", exact);
+                return status.toString();
+            } catch (Exception e) { return "{}"; }
+        }
     }
 
     private void requestExactAlarmAccess() {
