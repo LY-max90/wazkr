@@ -44,6 +44,7 @@ $("wzGoLibrary").onclick=()=>{if(typeof window.showTab==="function")window.showT
 const tafsirCard=document.getElementById("wzTafsirSurah")?.closest(".card");
 if(tafsirCard){const tafsirSection=addSection("wzTafsirTab","<h2>التفسير</h2><p class='muted'>اختر السورة والآية وكتاب التفسير لعرض شرح الآية.</p>");tafsirSection.appendChild(tafsirCard);addTab("wzTafsirTab","التفسير");}
 const oldShow=window.showTab;window.showTab=function(id){if(id==="wzCalendarV134"){showExtra(id);return}if(typeof oldShow==="function")oldShow(id)};
+addTab("stories","القصص");
 
 /* Wazkr completion: curated hadith qudsi, dedicated ruqya, and post preview. */
 const wzQudsi=[
