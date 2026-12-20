@@ -36,8 +36,6 @@
         const fresh=await response.json();if(!Array.isArray(fresh.cities)||!fresh.cities.length)throw new Error('صيغة قاعدة المواقيت غير صحيحة');
         prayerData=fresh;try{await writeCache(fresh)}catch(e){}
         fillCities();
-      }else{
-        fetch(DATA_URL,{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(async fresh=>{if(fresh&&Array.isArray(fresh.cities)){prayerData=fresh;try{await writeCache(fresh)}catch(e){}fillCities()}}).catch(()=>{});
       }
       if($('wzPrayerSource'))$('wzPrayerSource').textContent='المصدر: الهيئة العامة للأوقاف والشؤون الإسلامية • تجميع: dhikr.ly • تُحفظ البيانات على الجهاز للاستخدام دون إنترنت.';
     }catch(error){
