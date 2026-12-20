@@ -181,6 +181,28 @@ public class MainActivity extends Activity {
                 }
             });
         }
+        @JavascriptInterface public void configureDailyPost(String config) {
+            if (config == null || config.trim().isEmpty()) return;
+            try {
+                JSONObject parsed = new JSONObject(config);
+                if (parsed.optJSONArray("days") == null || parsed.optJSONArray("days").length() == 0) return;
+                if (parsed.optJSONArray("adhkar") == null || parsed.optJSONArray("adhkar").length() == 0) return;
+                if (parsed.optJSONArray("ayahs") == null || parsed.optJSONArray("ayahs").length() == 0) return;
+                getSharedPreferences("wazkr_daily_post", MODE_PRIVATE).edit()
+                    .putString("config", config).putBoolean("enabled", true).apply();
+                scheduleDailyPost(MainActivity.this);
+                runOnUiThread(() -> Toast.makeText(MainActivity.this, "تم تفعيل المنشور اليومي الساعة 8 صباحاً", Toast.LENGTH_LONG).show());
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(MainActivity.this, "تعذر حفظ إعداد المنشور اليومي", Toast.LENGTH_SHORT).show());
+            }
+        }
+        @JavascriptInterface public void cancelDailyPost() {
+            MainActivity.cancelDailyPost(MainActivity.this);
+            runOnUiThread(() -> Toast.makeText(MainActivity.this, "تم إيقاف المنشور اليومي", Toast.LENGTH_SHORT).show());
+        }
+        @JavascriptInterface public boolean isDailyPostEnabled() {
+            return getSharedPreferences("wazkr_daily_post", MODE_PRIVATE).getBoolean("enabled", false);
+        }
         @JavascriptInterface public String getPermissionStatus() {
             boolean overlay = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(MainActivity.this);
             android.os.PowerManager pm = (android.os.PowerManager) getSystemService(Context.POWER_SERVICE);
@@ -218,8 +240,80 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        rescheduleSavedSchedules(this);
+        rescheduleSavedSchedules(this);\n        scheduleDailyPost(this);
         UpdateChecker.resumePending(this);
+    }
+
+    private static final String DAILY_POST_ID = "wazkr_daily_8am";
+
+    public static void scheduleDailyPost(Context context) {
+        if (!context.getSharedPreferences("wazkr_daily_post", Context.MODE_PRIVATE).getBoolean("enabled", false)) return;
+        Intent intent = new Intent(context, AlarmReceiver.class);
+        intent.putExtra("schedule_id", DAILY_POST_ID);
+        PendingIntent pending = PendingIntent.getBroadcast(context, DAILY_POST_ID.hashCode(), intent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (alarms == null) return;
+        Calendar next = Calendar.getInstance(java.util.TimeZone.getTimeZone("Africa/Tripoli"), Locale.ROOT);
+        next.set(Calendar.HOUR_OF_DAY, 8);
+        next.set(Calendar.MINUTE, 0);
+        next.set(Calendar.SECOND, 0);
+        next.set(Calendar.MILLISECOND, 0);
+        if (!next.getTimeInMillisIsSet() ) { }
+        if (next.getTimeInMillis() <= System.currentTimeMillis()) next.add(Calendar.DAY_OF_YEAR, 1);
+        if (Build.VERSION.SDK_INT >= 31 && alarms.canScheduleExactAlarms())
+            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.getTimeInMillis(), pending);
+        else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.getTimeInMillis(), pending);
+    }
+
+    public static void cancelDailyPost(Context context) {
+        Intent intent = new Intent(context, AlarmReceiver.class);
+        PendingIntent pending = PendingIntent.getBroadcast(context, DAILY_POST_ID.hashCode(), intent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (alarms != null) alarms.cancel(pending);
+        context.getSharedPreferences("wazkr_daily_post", Context.MODE_PRIVATE).edit().putBoolean("enabled", false).apply();
+    }
+
+    public static String buildDailyPost(Context context) {
+        try {
+            JSONObject config = new JSONObject(context.getSharedPreferences("wazkr_daily_post", Context.MODE_PRIVATE).getString("config", "{}"));
+            java.text.SimpleDateFormat keyFormat = new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US);
+            keyFormat.setTimeZone(java.util.TimeZone.getTimeZone("Africa/Tripoli"));
+            String today = keyFormat.format(new java.util.Date());
+            org.json.JSONArray days = config.optJSONArray("days");
+            JSONObject day = null;
+            int sequence = 0;
+            if (days != null) for (int i = 0; i < days.length(); i++) {
+                JSONObject candidate = days.optJSONObject(i);
+                if (candidate != null && today.equals(candidate.optString("date"))) { day = candidate; sequence = candidate.optInt("sequence", i); break; }
+            }
+            if (day == null) return "";
+            org.json.JSONArray adhkar = config.optJSONArray("adhkar");
+            org.json.JSONArray ayahs = config.optJSONArray("ayahs");
+            if (adhkar == null || adhkar.length() == 0 || ayahs == null || ayahs.length() == 0) return "";
+            JSONObject dhikr = adhkar.optJSONObject(sequence % adhkar.length());
+            JSONObject ayah = ayahs.optJSONObject(sequence % ayahs.length());
+            if (dhikr == null || ayah == null) return "";
+            JSONObject times = day.optJSONObject("times");
+            if (times == null) return "";
+            String city = config.optString("city", "ليبيا");
+            String gregorian = day.optString("gregorian", today);
+            String hijri = day.optString("hijri", "غير متاح");
+            StringBuilder post = new StringBuilder();
+            post.append("وَذَكِّرْ | ").append(gregorian).append("\\n");
+            post.append("التاريخ الهجري: ").append(hijri).append("\\n\\n");
+            post.append("مواقيت الصلاة في ").append(city).append(":\\n");
+            post.append("الفجر: ").append(times.optString("fajr", "—")).append(" | الشروق: ").append(times.optString("sunrise", "—")).append("\\n");
+            post.append("الظهر: ").append(times.optString("dhuhr", "—")).append(" | العصر: ").append(times.optString("asr", "—")).append("\\n");
+            post.append("المغرب: ").append(times.optString("maghrib", "—")).append(" | العشاء: ").append(times.optString("isha", "—")).append("\\n\\n");
+            post.append("🌿 ذكر اليوم:\\n").append(dhikr.optString("text", "")).append("\\n");
+            if (!dhikr.optString("source", "").isEmpty()) post.append("المصدر: ").append(dhikr.optString("source")).append("\\n");
+            post.append("\\n📖 آية اليوم:\\n").append(ayah.optString("text", "")).append("\\n");
+            if (!ayah.optString("source", "").isEmpty()) post.append("— ").append(ayah.optString("source")).append("\\n");
+            post.append("\\nوَذَكِّرْ فَإِنَّ الذِّكْرَىٰ تَنْفَعُ الْمُؤْمِنِينَ");
+            return post.toString();
+        } catch (Exception e) { return ""; }
     }
 
     public static void scheduleReminder(Context context, String id, String title, String body, long whenMillis, boolean repeatDaily) {
