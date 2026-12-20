@@ -38,7 +38,8 @@ if(typeof seed!=="undefined"&&Array.isArray(seed)){suppItems.forEach(x=>{if(!see
 const homeCard=document.createElement("div");homeCard.className="card";homeCard.innerHTML="<h3>خدمات وَذَكِّرْ</h3><div class='wz-home-grid'><button class='wz-mini-tile' id='wzGoLibrary'>🤲 الأدعية والرقية في المكتبة</button><button class='wz-mini-tile' id='wzGoCal'>🗓️ التقويم والمناسبات</button><button class='wz-mini-tile' id='wzGoFacebook'>🌐 فتح متصفح فيسبوك</button></div><h3>تواصل معي</h3><p><a href='tel:0926071570'>اتصال: 0926071570</a></p><p><a href='https://wa.me/218926071570' target='_blank' rel='noopener'>مراسلة عبر واتساب</a></p>";home.appendChild(homeCard);
 function showExtra(id){document.querySelectorAll("main section").forEach(s=>s.classList.add("hidden"));$(id).classList.remove("hidden");document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===id));window.scrollTo(0,0)}
 $("wzGoLibrary").onclick=()=>{if(typeof window.showTab==="function")window.showTab("library")};$("wzGoCal").onclick=()=>showExtra("wzCalendarV134");$("wzGoFacebook").onclick=()=>{if(window.AndroidWazkr&&typeof window.AndroidWazkr.openFacebookBrowser==="function")window.AndroidWazkr.openFacebookBrowser();else alert("متصفح فيسبوك المدمج يعمل داخل تطبيق Android.")};
-addTab("wzCalendarV134","التقويم");
+const tafsirCard=document.getElementById("wzTafsirSurah")?.closest(".card");
+if(tafsirCard){const tafsirSection=addSection("wzTafsirTab","<h2>التفسير</h2><p class='muted'>اختر السورة والآية وكتاب التفسير لعرض شرح الآية.</p>");tafsirSection.appendChild(tafsirCard);addTab("wzTafsirTab","التفسير");}
 const oldShow=window.showTab;window.showTab=function(id){if(id==="wzCalendarV134"){showExtra(id);return}if(typeof oldShow==="function")oldShow(id)};
 
 /* Wazkr completion: curated hadith qudsi, dedicated ruqya, and post preview. */
