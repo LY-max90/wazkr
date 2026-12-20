@@ -163,6 +163,9 @@ public class FacebookAutoPublishService extends AccessibilityService {
         Toast.makeText(this,
                 "نُفذت محاولة النقر على زر «نشر». تحقّق من ظهور المنشور في صفحتك.",
                 Toast.LENGTH_LONG).show();
+        Intent completed = new Intent(FacebookBrowserActivity.ACTION_FACEBOOK_POST_CLICKED);
+        completed.setPackage(getPackageName());
+        sendBroadcast(completed);
     }
 
     private String normalize(CharSequence value) {
