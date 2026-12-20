@@ -280,6 +280,18 @@ public class MainActivity extends Activity {
         context.getSharedPreferences("wazkr_daily_post", Context.MODE_PRIVATE).edit().putBoolean("enabled", false).apply();
     }
 
+    private static String formatPrayerTime(String value) {
+        try {
+            String[] parts = value.split(":");
+            int hour = Integer.parseInt(parts[0]);
+            int minute = Integer.parseInt(parts[1]);
+            String period = hour < 12 ? "صباحاً" : "مساءً";
+            int displayHour = hour % 12;
+            if (displayHour == 0) displayHour = 12;
+            return String.format(Locale.US, "%d:%02d %s", displayHour, minute, period);
+        } catch (Exception e) { return value; }
+    }
+
     public static String buildDailyPost(Context context) {
         try {
             JSONObject config = new JSONObject(context.getSharedPreferences("wazkr_daily_post", Context.MODE_PRIVATE).getString("config", "{}"));
