@@ -30,7 +30,7 @@ document.getElementById("wzKahfLarger").onclick=()=>{kahfFont=Math.min(38,kahfFo
 const hub=document.createElement("div");hub.id="wazkrFeatureHub";hub.innerHTML="<h2>الوصول السريع</h2><div class='wz-home-grid'><button class='wz-home-tile' onclick=\"showTab('tools')\"><span class='wz-icon'>✦</span><strong>الأدوات</strong><small>المسبحة الإلكترونية والمكتبة</small></button><button class='wz-home-tile' onclick=\"showTab('kahf')\"><span class='wz-icon'>۞</span><strong>سورة الكهف</strong><small>كاملة برواية قالون</small></button><button class='wz-home-tile' onclick=\"showTab('library')\"><span class='wz-icon'>▤</span><strong>المكتبة</strong><small>الأذكار والمواعظ والتفسير</small></button><button class='wz-home-tile' onclick=\"showTab('wzRuqya')\"><span class='wz-icon'>☪</span><strong>الرقية الشرعية</strong><small>الآيات والأدعية المأثورة</small></button></div>";
 const daily=document.getElementById("dailyCard");if(daily)daily.parentNode.insertBefore(hub,daily);else home.appendChild(hub);
 const surahNames=["الفاتحة","البقرة","آل عمران","النساء","المائدة","الأنعام","الأعراف","الأنفال","التوبة","يونس","هود","يوسف","الرعد","إبراهيم","الحجر","النحل","الإسراء","الكهف","مريم","طه","الأنبياء","الحج","المؤمنون","النور","الفرقان","الشعراء","النمل","القصص","العنكبوت","الروم","لقمان","السجدة","الأحزاب","سبأ","فاطر","يس","الصافات","ص","الزمر","غافر","فصلت","الشورى","الزخرف","الدخان","الجاثية","الأحقاف","محمد","الفتح","الحجرات","ق","الذاريات","الطور","النجم","القمر","الرحمن","الواقعة","الحديد","المجادلة","الحشر","الممتحنة","الصف","الجمعة","المنافقون","التغابن","الطلاق","التحريم","الملك","القلم","الحاقة","المعارج","نوح","الجن","المزمل","المدثر","القيامة","الإنسان","المرسلات","النبأ","النازعات","عبس","التكوير","الانفطار","المطففين","الانشقاق","البروج","الطارق","الأعلى","الغاشية","الفجر","البلد","الشمس","الليل","الضحى","الشرح","التين","العلق","القدر","البينة","الزلزلة","العاديات","القارعة","التكاثر","العصر","الهمزة","الفيل","قريش","الماعون","الكوثر","الكافرون","النصر","المسد","الإخلاص","الفلق","الناس"];
-const tafsir=document.createElement("div");tafsir.className="card";tafsir.innerHTML="<h3>تفسير الآيات داخل التطبيق</h3><p class='muted'>اختر السورة، ثم اختر الآية من نصها الظاهر في القائمة.</p><label for='wzTafsirSurah'>السورة</label><select id='wzTafsirSurah'>"+surahNames.map((n,i)=>"<option value='"+(i+1)+"' "+(i===17?"selected":"")+">سورة "+n+"</option>").join("")+"</select><label for='wzTafsirAyah'>الآية</label><select id='wzTafsirAyah'><option value='1'>جارٍ تحميل آيات السورة...</option></select><label for='wzTafsirBook'>كتاب التفسير</label><select id='wzTafsirBook'><option value='2012'>التفسير الميسر</option><option value='3'>تفسير السعدي</option><option value='272'>تفسير الجلالين</option></select><button class='primary' id='wzShowTafsir'>عرض التفسير</button><div id='wzTafsirResult' class='wz-tafsir-result muted'>اختر السورة والآية ثم اضغط «عرض التفسير».</div><p class='mini'>يظهر التفسير كنص عربي منسق، دون أكواد HTML.</p>";
+const tafsir=document.createElement("div");tafsir.className="card";tafsir.innerHTML="<h3>علوم القرآن</h3><p class='muted'>اختر السورة ثم الآية، وبعدها حدد ما تريد معرفته عنها.</p><label for='wzTafsirSurah'>السورة</label><select id='wzTafsirSurah'>"+surahNames.map((n,i)=>"<option value='"+(i+1)+"' "+(i===17?"selected":"")+">سورة "+n+"</option>").join("")+"</select><label for='wzTafsirAyah'>الآية</label><select id='wzTafsirAyah'><option value='1'>جارٍ تحميل آيات السورة...</option></select><label for='wzQuranInfoType'>نوع المعلومات</label><select id='wzQuranInfoType'><option value='tafsir'>التفسير</option><option value='asbab'>سبب النزول</option><option value='tadabbur'>التدبر والفوائد</option><option value='virtues'>فضائل السورة أو الآية</option></select><div id='wzTafsirBookWrap'><label for='wzTafsirBook'>كتاب التفسير</label><select id='wzTafsirBook'><option value='2012'>التفسير الميسر</option><option value='3'>تفسير السعدي</option><option value='272'>تفسير الجلالين</option></select></div><button class='primary' id='wzShowTafsir'>عرض</button><div id='wzTafsirResult' class='wz-tafsir-result muted'>اختر السورة والآية ونوع المعلومات ثم اضغط «عرض».</div><p class='mini'>تُعرض أسباب النزول والفضائل عند ثبوت الرواية، ولا يُنسب سبب نزول أو فضل مخصوص دون مصدر.</p>";
 if(daily)daily.after(tafsir);else home.appendChild(tafsir);
 function cleanTafsir(raw){
 let value=String(raw??"").replace(/\\\\*/g," ").replace(/\\\*/g," ");
@@ -68,8 +68,34 @@ out.textContent="تعذر تحميل آيات السورة. تحقق من الا
 };
 document.getElementById("wzTafsirSurah").addEventListener("change",()=>window.populateWazkrTafsirAyahs());
 window.populateWazkrTafsirAyahs();
+const wzQuranNotes=[
+{type:"asbab",s:24,from:11,to:20,title:"حادثة الإفك",text:"نزلت هذه الآيات في شأن الإفك، وفيها تبرئة أم المؤمنين عائشة رضي الله عنها، وتعليم المؤمنين أدب التثبت وحفظ الأعراض وعدم تلقي الشائعات.",source:"حديث الإفك في صحيح البخاري وصحيح مسلم. سبب النزول متعلق بمقطع الآيات (11–20) لا بآية واحدة منفردة."},
+{type:"asbab",s:2,from:158,to:158,title:"الصفا والمروة",text:"ورد عن عائشة رضي الله عنها بيان أن الآية نزلت في سياق ما كان يقع في الجاهلية من الحرج في السعي بين الصفا والمروة، فبيّنت الآية أن السعي من شعائر الله.",source:"صحيح البخاري وصحيح مسلم، حديث عروة عن عائشة في الصفا والمروة."},
+{type:"asbab",s:58,from:1,to:1,title:"شكوى خولة بنت ثعلبة",text:"ورد في السنة خبر خولة بنت ثعلبة رضي الله عنها حين شكت إلى النبي ﷺ ما قاله زوجها في الظهار، فأنزل الله صدر سورة المجادلة.",source:"خبر خولة في السنن والمسانيد؛ يُعرض سبب النزول هنا إجمالًا، وتُراجع ألفاظ الروايات وأسانيدها عند التفصيل."},
+{type:"tadabbur",s:59,from:18,to:18,title:"محاسبة النفس",text:"﴿وَلْتَنْظُرْ نَفْسٌ مَا قَدَّمَتْ لِغَدٍ﴾. تدعو الآية إلى مراجعة الأعمال والاستعداد للقاء الله.",source:"وقفة تدبرية مستفادة من معنى الآية، وليست تفسيرًا مستقلًا عن كتب التفسير.",reflection:"ما العمل الذي أقدمه لآخرتي اليوم؟ تطبيق: خصص دقائق في نهاية يومك لمراجعة عملك وتصحيح ما تستطيع."},
+{type:"tadabbur",s:94,from:5,to:6,title:"الأمل مع العسر",text:"﴿فَإِنَّ مَعَ الْعُسْرِ يُسْرًا ۝ إِنَّ مَعَ الْعُسْرِ يُسْرًا﴾. تفتح الآيتان باب الرجاء وحسن الظن بالله مع الأخذ بالأسباب.",source:"وقفة تدبرية مستفادة من معنى الآيتين.",reflection:"ما باب اليسر الذي قد أغفل عنه؟ تطبيق: خذ بالأسباب، واستعن بالله، ولا تستسلم لليأس."},
+{type:"tadabbur",s:2,from:286,to:286,title:"رحمة الله ووسع التكليف",text:"﴿لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا﴾. تذكّر الآية بعدل الله ورحمته، وتدعو إلى أداء الواجب بحسب الاستطاعة.",source:"وقفة تدبرية مستفادة من معنى الآية.",reflection:"هل أحمّل نفسي أو غيري ما لا يطيق؟ تطبيق: رتّب واجباتك، واستعن بالله، ولا تترك ما تقدر عليه."},
+{type:"tadabbur",s:99,from:7,to:8,title:"لا يضيع العمل",text:"تلفت الآيتان إلى دقة الحساب، وأن الخير والشر مهما صغر لا يضيع عند الله.",source:"وقفة تدبرية مستفادة من معنى الآيتين.",reflection:"ما العمل الصغير الذي أستهين به؟ تطبيق: داوم على خير يسير واحذر ظلم الناس ولو بكلمة."},
+{type:"virtues",s:1,from:1,to:7,title:"فضل سورة الفاتحة",text:"سورة الفاتحة أعظم سورة في القرآن، وثبتت الرقية بها في السنة.",source:"صحيح البخاري (4474) في فضل أعظم سورة، وصحيح البخاري (5736) في الرقية بالفاتحة."},
+{type:"virtues",s:2,from:255,to:255,title:"فضل آية الكرسي",text:"ثبت أن من قرأ آية الكرسي عند النوم لا يزال عليه من الله حافظ، ولا يقربه شيطان حتى يصبح.",source:"صحيح البخاري (2311)، حديث أبي هريرة في قصة الشيطان."},
+{type:"virtues",s:2,from:285,to:286,title:"فضل آخر آيتين من البقرة",text:"من قرأ الآيتين من آخر سورة البقرة في ليلة كفتاه.",source:"صحيح البخاري (5009)، وصحيح مسلم (807)."},
+{type:"virtues",s:112,from:1,to:4,title:"فضل سورة الإخلاص",text:"ثبت أن سورة الإخلاص تعدل ثلث القرآن في الفضل.",source:"صحيح البخاري (5013)، وصحيح مسلم (811)."}
+];
+function renderQuranInfo(type,s,a,out){
+const match=wzQuranNotes.find(x=>x.type===type&&x.s===s&&a>=x.from&&a<=x.to);
+if(!match){
+const label=type==="asbab"?"سبب النزول":type==="tadabbur"?"التدبر والفوائد":"فضائل السورة أو الآية";
+out.classList.remove("muted");
+out.textContent="لا تتوفر لدينا حاليًا مادة موثقة ومخصصة لهذه الآية في باب "+label+". لن نضع سبب نزول أو فضلًا غير ثابت. يمكنك اختيار آية أخرى.";
+return;
+}
+out.classList.remove("muted");
+out.textContent=match.title+"\n\n"+match.text+"\n\n"+(match.reflection?match.reflection+"\n\n":"")+"المصدر: "+match.source;
+}
 window.loadWazkrTafsir=async function(){
-const s=Math.max(1,Math.min(114,Number(document.getElementById("wzTafsirSurah").value||18))),a=Math.max(1,Number(document.getElementById("wzTafsirAyah").value||1)),book=document.getElementById("wzTafsirBook").value,out=document.getElementById("wzTafsirResult");
+const s=Math.max(1,Math.min(114,Number(document.getElementById("wzTafsirSurah").value||18))),a=Math.max(1,Number(document.getElementById("wzTafsirAyah").value||1)),type=document.getElementById("wzQuranInfoType").value,out=document.getElementById("wzTafsirResult");
+if(type!=="tafsir"){out.textContent="جارٍ البحث في المواد الموثقة...";renderQuranInfo(type,s,a,out);return}
+const book=document.getElementById("wzTafsirBook").value;
 out.textContent="جارٍ جلب التفسير...";
 try{
 let hafsAyah=a;
@@ -78,11 +104,15 @@ if(m.ok){const mj=await m.json(),mv=mj.data||mj,nums=mv.number_in_hafs||mv.numbe
 const r=await fetch("https://api.quranpedia.net/v1/ayah/"+s+"/"+hafsAyah+"/book/"+book);
 if(!r.ok)throw Error("HTTP "+r.status);
 const j=await r.json(),contents=j.content||j.data?.content||[];
-const text=contents.map(x=>cleanTafsir(typeof x==="string"?x:(x.text??x.content??""))).filter(Boolean).join("\\n\\n");
+const text=contents.map(x=>cleanTafsir(typeof x==="string"?x:(x.text??x.content??""))).filter(Boolean).join("\n\n");
 if(!text)throw Error("empty");
-out.classList.remove("muted");out.textContent="سورة "+surahNames[s-1]+" · الآية "+a+"\\n\\n"+text;
+out.classList.remove("muted");out.textContent="سورة "+surahNames[s-1]+" · الآية "+a+"\n\n"+text;
 }catch(e){out.textContent="تعذر جلب التفسير الآن. تحقق من الاتصال أو جرّب آية أخرى."}
 };
+document.getElementById("wzQuranInfoType").addEventListener("change",()=>{
+document.getElementById("wzTafsirBookWrap").style.display=document.getElementById("wzQuranInfoType").value==="tafsir"?"":"none";
+document.getElementById("wzTafsirResult").textContent="اختر السورة والآية ثم اضغط «عرض».";
+});
 document.getElementById("wzShowTafsir").onclick=()=>window.loadWazkrTafsir();
 const additions=[
 {cat:"أذكار يومية",text:"سُبْحَانَ اللَّهِ وَبِحَمْدِهِ.",source:"صحيح البخاري وصحيح مسلم",kind:"ذكر"},
