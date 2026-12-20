@@ -42,7 +42,7 @@ removeHomeRuqyaShortcut();
 function showExtra(id){document.querySelectorAll("main section").forEach(s=>s.classList.add("hidden"));$(id).classList.remove("hidden");document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===id));window.scrollTo(0,0)}
 $("wzGoLibrary").onclick=()=>{if(typeof window.showTab==="function")window.showTab("library")};$("wzGoCal").onclick=()=>showExtra("wzCalendarV134");$("wzGoFacebook").onclick=()=>{if(window.AndroidWazkr&&typeof window.AndroidWazkr.openFacebookBrowser==="function")window.AndroidWazkr.openFacebookBrowser();else alert("متصفح فيسبوك المدمج يعمل داخل تطبيق Android.")};
 const tafsirCard=document.getElementById("wzTafsirSurah")?.closest(".card");
-if(tafsirCard){const tafsirSection=addSection("wzTafsirTab","<h2>التفسير</h2><p class='muted'>اختر السورة والآية وكتاب التفسير لعرض شرح الآية.</p>");tafsirSection.appendChild(tafsirCard);addTab("wzTafsirTab","التفسير");}
+if(tafsirCard){const tafsirSection=addSection("wzTafsirTab","<h2>علوم القرآن</h2><p class='muted'>قسم علوم القرآن الكريم، ويضم حاليًا تفسير الآيات. ستضاف إليه أبواب علوم القرآن وفضائله والتدبر والحفظ والمراجعة.</p>");tafsirSection.appendChild(tafsirCard);addTab("wzTafsirTab","علوم القرآن");}
 const oldShow=window.showTab;window.showTab=function(id){if(id==="wzCalendarV134"){showExtra(id);return}if(typeof oldShow==="function")oldShow(id)};
 addTab("stories","القصص");
 
