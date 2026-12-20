@@ -43,7 +43,7 @@ function showExtra(id){document.querySelectorAll("main section").forEach(s=>s.cl
 $("wzGoLibrary").onclick=()=>{if(typeof window.showTab==="function")window.showTab("library")};$("wzGoCal").onclick=()=>showExtra("wzCalendarV134");$("wzGoFacebook").onclick=()=>{if(window.AndroidWazkr&&typeof window.AndroidWazkr.openFacebookBrowser==="function")window.AndroidWazkr.openFacebookBrowser();else alert("متصفح فيسبوك المدمج يعمل داخل تطبيق Android.")};
 
 const tafsirCard=document.getElementById("wzTafsirSurah")?.closest(".card");
-if(tafsirCard){const tafsirSection=addSection("wzTafsirTab","<h2>علوم القرآن</h2><p class='muted'>التفسير وأبواب نافعة لفهم القرآن وتدبره وحفظه.</p>");tafsirSection.appendChild(tafsirCard);addTab("wzTafsirTab","علوم القرآن");}
+if(tafsirCard){const tafsirSection=addSection("wzTafsirTab","<h2>علوم القرآن</h2><p class='muted'>اختر السورة والآية، ثم حدد المعلومة التي تريد الاطلاع عليها.</p>");tafsirSection.appendChild(tafsirCard);addTab("wzTafsirTab","علوم القرآن");}
 const oldShow=window.showTab;window.showTab=function(id){if(id==="wzCalendarV134"){showExtra(id);return}if(typeof oldShow==="function")oldShow(id)};
 addTab("stories","القصص");
 
