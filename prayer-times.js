@@ -39,10 +39,10 @@
     if(!content.adhkar.length||!content.ayahs.length){const status=$('wzDailyPostStatus');if(status)status.textContent='لا توجد أذكار وآيات موثقة كافية في المكتبة لتفعيل النشر.';return false;}
     const now=libyaDate(),days=[];
     for(let i=0;i<370;i++){
-      const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i);
+      const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i,12,0,0);
       const prayer=getDay(selectedCity,d);if(!prayer)continue;
       const year=d.getFullYear(),month=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');
-      days.push({date:year+'-'+month+'-'+day,sequence:i,gregorian:currentGregorian(d),hijri:currentHijri(d),times:{fajr:prayer.fajr,sunrise:prayer.sunrise,dhuhr:prayer.dhuhr,asr:prayer.asr,maghrib:prayer.maghrib,isha:prayer.isha}});
+      days.push({date:year+'-'+month+'-'+day,sequence:Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000),gregorian:currentGregorian(d),hijri:currentHijri(d),times:{fajr:prayer.fajr,sunrise:prayer.sunrise,dhuhr:prayer.dhuhr,asr:prayer.asr,maghrib:prayer.maghrib,isha:prayer.isha}});
     }
     if(!days.length)return false;
     AndroidWazkr.configureDailyPost(JSON.stringify({city:selectedCity.name_ar,days,adhkar:content.adhkar,ayahs:content.ayahs}));
