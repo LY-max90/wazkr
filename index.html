@@ -73,6 +73,8 @@ footer{text-align:center;color:#99a39d;font-size:10px;padding:16px}
 </section>
 <section id="settings" class="hidden">
  <h2>الإعدادات</h2>
+
+ <div class="card"><h3>إعدادات التشغيل والصلاحيات</h3><p class="muted">اضبط الصلاحيات التي تساعد وَذَكِّرْ على العمل بصورة أفضل في الخلفية. الموافقة النهائية تتم من إعدادات هاتفك.</p><div class="actions"><button class="secondary" onclick="wzPermission('overlay')">السماح بالظهور فوق التطبيقات</button><button class="secondary" onclick="wzPermission('battery')">إعداد البطارية بلا قيود</button><button class="secondary" onclick="wzPermission('notifications')">إعداد الإشعارات وشاشة القفل</button><button class="secondary" onclick="wzPermission('exact')">السماح بالتنبيهات الدقيقة</button><button class="secondary" onclick="wzPermission('autostart')">إعداد التشغيل التلقائي</button></div><p id="wzPermissionStatus" class="muted">تظهر حالة الصلاحيات عند فتح التطبيق على أندرويد.</p><p class="muted">ملاحظة: أسماء الخيارات ومواقعها تختلف حسب الشركة. لا يستطيع التطبيق منح الصلاحيات لنفسه أو إجبار النظام على فتح نافذة من الخلفية.</p></div>
  <div class="card"><h3>متصفح فيسبوك الخاص</h3><p class="muted">افتح فيسبوك داخل تطبيق وذكر. سجّل الدخول بنفسك مرة واحدة، وسيحتفظ المتصفح بجلسة الدخول على هذا الهاتف. لا يحفظ التطبيق كلمة المرور.</p><button class="primary" onclick="openFacebookBrowser()">فتح متصفح فيسبوك</button><p class="muted">يتطلب تثبيت تطبيق Android الخاص بوذكر. من نسخة الموقع العادية لن يعمل المتصفح المدمج.</p></div>
  <div class="card"><h3>النسخ الاحتياطي</h3><p class="muted">احفظ بياناتك في ملف، أو استعد نسخة سابقة على هذا الجهاز.</p><div class="actions"><button class="secondary" onclick="backup()">تصدير نسخة احتياطية</button><button class="secondary" onclick="document.getElementById('restoreFile').click()">استيراد نسخة</button></div><input id="restoreFile" type="file" accept="application/json" class="hidden" onchange="restore(event)"></div>
  <div class="card"><h3>حول المنصة</h3><p class="muted">وذكر — نسخة أولية مجانية. بيانات هذه النسخة تحفظ في متصفح جهازك فقط. عند مسح بيانات المتصفح قد تفقدها؛ احتفظ بنسخة احتياطية.</p></div>
@@ -216,5 +218,9 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigato
 </script>
 <script src="./extras.js"></script>
 <script src="./features.js"></script>
-<script src="./enhancements.js"></script>
+<script src="./enhancements.js">
+function wzPermission(kind){if(!window.AndroidWazkr||!AndroidWazkr.openPermissionSettings){alert('هذه الميزة متاحة داخل تطبيق أندرويد فقط.');return;}AndroidWazkr.openPermissionSettings(kind);}
+function wzRefreshPermissionStatus(){if(!window.AndroidWazkr||!AndroidWazkr.getPermissionStatus)return;try{const s=JSON.parse(AndroidWazkr.getPermissionStatus());const el=document.getElementById('wzPermissionStatus');if(el)el.textContent='حالة الصلاحيات: الظهور فوق التطبيقات '+(s.overlay?'مفعّل':'غير مفعّل')+' • استثناء البطارية '+(s.battery?'مفعّل':'غير مفعّل')+' • الإشعارات '+(s.notifications?'مفعّلة':'غير مفعّلة')+' • التنبيهات الدقيقة '+(s.exact?'مفعّلة':'غير مفعّلة');}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)wzRefreshPermissionStatus();});
+</script>
 </body></html>
