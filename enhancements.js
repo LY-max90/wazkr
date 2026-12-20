@@ -36,6 +36,10 @@ const suppItems=[
 ];
 if(typeof seed!=="undefined"&&Array.isArray(seed)){suppItems.forEach(x=>{if(!seed.some(y=>y.text===x[1]))seed.push({cat:x[0],text:x[1],source:x[2],kind:x[3]})});const filter=$("filter");if(filter)suppItems.map(x=>x[0]).filter((x,i,a)=>a.indexOf(x)===i).forEach(cat=>{if(![...filter.options].some(o=>o.value===cat)){const o=document.createElement("option");o.value=cat;o.textContent=cat;filter.appendChild(o)}});if(typeof window.renderLibrary==="function")window.renderLibrary()}
 const homeCard=document.createElement("div");homeCard.className="card";homeCard.innerHTML="<h3>خدمات وَذَكِّرْ</h3><div class='wz-home-grid'><button class='wz-mini-tile' id='wzGoLibrary'>🤲 الأدعية في المكتبة</button><button class='wz-mini-tile' id='wzGoCal'>🗓️ التقويم والمناسبات</button><button class='wz-mini-tile' id='wzGoFacebook'>🌐 فتح متصفح فيسبوك</button></div><h3>تواصل معي</h3><p>لديك فكرة أو إضافة نافعة تقترحها لتطوير وَذَكِّرْ؟ تواصل معي، فربما تكون سببًا في نفع الكثيرين، ولك أجرها بإذن الله.</p><p><a href='tel:0926071570'>اتصال: 0926071570</a></p><p><a href='https://wa.me/218926071570' target='_blank' rel='noopener'>مراسلة عبر واتساب</a></p>";home.appendChild(homeCard);
+// Put the existing daily-post settings card on the home screen immediately before contact.
+const wzDailyCard=Array.from(document.querySelectorAll("#settings .card")).find(card=>card.querySelector("h3")?.textContent.trim()==="المنشور اليومي الساعة 8 صباحاً");
+const wzContactHeading=Array.from(homeCard.querySelectorAll("h3")).find(h=>h.textContent.trim()==="تواصل معي");
+if(wzDailyCard&&wzContactHeading)homeCard.insertBefore(wzDailyCard,wzContactHeading);
 // Remove only the old ruqya shortcut card from the home screen; keep the dedicated ruqya tab intact.
 function removeHomeRuqyaShortcut(){home.querySelectorAll(".card").forEach(card=>{const t=(card.textContent||"").replace(/\\s+/g," ").trim();if(t.includes("الرقية الشرعية")&&t.includes("آيات وأدعية ثابتة للقراءة والنسخ")&&t.includes("فتح الرقية الشرعية"))card.remove()})}
 removeHomeRuqyaShortcut();
