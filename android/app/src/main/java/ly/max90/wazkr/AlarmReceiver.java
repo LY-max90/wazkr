@@ -22,6 +22,22 @@ public class AlarmReceiver extends BroadcastReceiver {
         if (intent == null) return;
 
         String id = intent.getStringExtra("schedule_id");
+        if ("wazkr_daily_8am".equals(id)) {
+            String dailyText = MainActivity.buildDailyPost(context);
+            if (!dailyText.trim().isEmpty()) {
+                showNotification(context, id, dailyText, "منشور وَذَكِّرْ اليومي");
+                try {
+                    Intent open = new Intent(context, FacebookBrowserActivity.class);
+                    open.putExtra("wazkr_post_text", dailyText);
+                    open.putExtra("wazkr_auto_start", true);
+                    open.putExtra("wazkr_schedule_id", id);
+                    open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                    context.startActivity(open);
+                } catch (Exception ignored) { }
+            }
+            MainActivity.scheduleDailyPost(context);
+            return;
+        }
         String text = intent.getStringExtra("post_text");
         String title = intent.getStringExtra("post_title");
         if (id == null || text == null || text.trim().isEmpty()) return;
