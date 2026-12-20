@@ -72,7 +72,6 @@
         fillCities();
       }
       if($('wzPrayerSource'))$('wzPrayerSource').textContent='المصدر: الهيئة العامة للأوقاف والشؤون الإسلامية • تجميع: dhikr.ly • تُحفظ البيانات على الجهاز للاستخدام دون إنترنت.';
-      if(localStorage.getItem('wazkr_daily_post_enabled')==='1'&&window.AndroidWazkr&&AndroidWazkr.isDailyPostEnabled&&AndroidWazkr.isDailyPostEnabled())syncDailyPostConfig();
     }catch(error){
       if(home)home.innerHTML='<p class="notice">تعذر تحميل قاعدة المواقيت الآن. تحقق من اتصال الإنترنت ثم أعد فتح التطبيق.</p>';
       if($('wzPrayerList'))$('wzPrayerList').textContent='لم يتم تحميل بيانات المواقيت بعد.';
