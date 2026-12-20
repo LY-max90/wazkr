@@ -41,8 +41,48 @@ function removeHomeRuqyaShortcut(){home.querySelectorAll(".card").forEach(card=>
 removeHomeRuqyaShortcut();
 function showExtra(id){document.querySelectorAll("main section").forEach(s=>s.classList.add("hidden"));$(id).classList.remove("hidden");document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===id));window.scrollTo(0,0)}
 $("wzGoLibrary").onclick=()=>{if(typeof window.showTab==="function")window.showTab("library")};$("wzGoCal").onclick=()=>showExtra("wzCalendarV134");$("wzGoFacebook").onclick=()=>{if(window.AndroidWazkr&&typeof window.AndroidWazkr.openFacebookBrowser==="function")window.AndroidWazkr.openFacebookBrowser();else alert("متصفح فيسبوك المدمج يعمل داخل تطبيق Android.")};
+
+const wzQuranDoors=[
+{id:"asbab",title:"أسباب النزول",icon:"📖",intro:"الوقائع والأسئلة التي نزلت آيات بسببها، مع التمييز بين الصحيح وما لا يثبت.",items:[
+["قصة الإفك — النور (11–20)","نزلت آيات من سورة النور تبرئةً لأم المؤمنين عائشة رضي الله عنها مما رماها به أهل الإفك.","صحيح البخاري وصحيح مسلم، حديث الإفك."],
+["الصفا والمروة — البقرة (158)","بيّنت عائشة رضي الله عنها سياق الآية وما كان يقع في الجاهلية من الحرج في السعي بين الصفا والمروة.","صحيح البخاري، كتاب الحج؛ وصحيح مسلم، كتاب الحج."],
+["قصة خولة والظهار — المجادلة (1)","تذكر روايات السنة شكوى خولة بنت ثعلبة رضي الله عنها في أمر الظهار، ونزول صدر سورة المجادلة.","سنن أبي داود، كتاب الطلاق، باب الظهار؛ ومسند أحمد."]
+],note:"ليس لكل آية سبب نزول خاص. لا يُقبل في هذا الباب إلا ما ثبت نقله، ولا يكفي توافق القصة مع معنى الآية لإثبات سبب النزول."},
+{id:"virtues",title:"فضائل القرآن",icon:"✨",intro:"فضائل تلاوة القرآن وتعلمه وتعليمه والعمل به، بأحاديث ثابتة.",items:[
+["خير الناس","قال رسول الله ﷺ: «خيركم من تعلم القرآن وعلمه».","صحيح البخاري (5027)."],
+["القرآن شفيع لأصحابه","قال رسول الله ﷺ: «اقرؤوا القرآن فإنه يأتي يوم القيامة شفيعًا لأصحابه».","صحيح مسلم (804)."],
+["أجر الماهر والمتتعتع","قال رسول الله ﷺ: «الماهر بالقرآن مع السفرة الكرام البررة، والذي يقرأ القرآن ويتتعتع فيه وهو عليه شاق له أجران».","صحيح البخاري (4937)، وصحيح مسلم (798)."],
+["الحسنة بعشر أمثالها","قال رسول الله ﷺ: «من قرأ حرفًا من كتاب الله فله به حسنة، والحسنة بعشر أمثالها».","جامع الترمذي (2910)، وقال: حسن صحيح."]
+],note:"تُذكر فضائل السور والآيات الخاصة فقط إذا ثبت فيها حديث صحيح أو حسن معتبر؛ ولا ننسب فضيلة مخصوصة اعتمادًا على روايات واهية."},
+{id:"tadabbur",title:"تدبر الآيات",icon:"💡",intro:"وقفة مع آية محددة: معنى إجمالي، وسؤال للتفكر، وخطوة عملية. هذه الوقفات لا تحل محل كتب التفسير.",items:[
+["﴿يَا أَيُّهَا الَّذِينَ آمَنُوا اتَّقُوا اللَّهَ وَلْتَنْظُرْ نَفْسٌ مَا قَدَّمَتْ لِغَدٍ﴾ — الحشر: 18","تدعونا الآية إلى محاسبة النفس والنظر فيما نقدمه للآخرة.","وقفة: ما العمل الصالح الذي أستطيع تقديمه اليوم؟ تطبيق: راجع عملك في نهاية اليوم وحدد عملًا تصلحه غدًا."],
+["﴿فَإِنَّ مَعَ الْعُسْرِ يُسْرًا ۝ إِنَّ مَعَ الْعُسْرِ يُسْرًا﴾ — الشرح: 5–6","تذكر الآيتان المؤمن بأن مع العسر يسرًا من الله.","وقفة: ما أبواب اليسر التي قد أغفل عنها؟ تطبيق: خذ بالأسباب واستعن بالله ولا تستسلم لليأس."],
+["﴿لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا﴾ — البقرة: 286","في الآية تقرير لعدل الله ورحمته، وأن التكليف في حدود الوسع.","وقفة: هل أحمّل نفسي أو غيري ما لا يطيق؟ تطبيق: رتّب واجباتك ولا تترك ما تقدر عليه."],
+["﴿فَمَنْ يَعْمَلْ مِثْقَالَ ذَرَّةٍ خَيْرًا يَرَهُ ۝ وَمَنْ يَعْمَلْ مِثْقَالَ ذَرَّةٍ شَرًّا يَرَهُ﴾ — الزلزلة: 7–8","تلفت الآيتان النظر إلى دقة الحساب، وأن العمل مهما صغر لا يضيع.","وقفة: ما العمل الصغير الذي أستهين به؟ تطبيق: داوم على خير يسير واحذر ظلم الناس ولو بكلمة."]
+],note:"التدبر لا يعني تفسير الآية بالرأي المجرد؛ ارجع إلى التفسير الموثوق، وافهم الآية في سياقها، ولا تنسب إلى الله معنى بلا علم."},
+{id:"memorize",title:"الحفظ والمراجعة",icon:"🧠",intro:"خطة عملية مرنة لحفظ القرآن وتثبيته، تراعي اختلاف القدرات والأوقات.",items:[
+["ابدأ بقدر ثابت","اختر مقدارًا تستطيع المحافظة عليه يوميًا، ولو كان آيات قليلة. الثبات أهم من كثرة مؤقتة.","تطبيق: حدّد وقتًا ثابتًا بعد الفجر أو في وقت هادئ يناسبك."],
+["طريقة حفظ المقطع","استمع إلى قراءة متقنة، واقرأ الآيات من المصحف، ثم كرر كل آية حتى تضبطها، واربط الآيات، ثم سمّع غيبًا.","تطبيق: لا تنتقل إلى مقطع جديد حتى تستطيع تسميع الحالي دون استعانة متكررة."],
+["المراجعة اليومية","راجع محفوظ الأمس قبل الحفظ الجديد، ثم راجع مقدارًا أقدم من محفوظك.","تطبيق: اجعل وقت المراجعة مساويًا للحفظ أو أكثر إذا كان المحفوظ كثيرًا."],
+["مراجعة أسبوعية","خصص يومًا لمراجعة ما حفظته خلال الأسبوع، وسجّل المواضع التي تتكرر فيها الأخطاء.","تطبيق: أعد تسميع المواضع المتشابهة، واستعن بمصحف واحد وقارئ متقن."],
+["التثبيت بالتلاوة","اقرأ محفوظك في صلاتك ونوافلك، واستمع إليه، واعرضه على معلّم أو متقن متى تيسر.","تطبيق: صحح الخطأ فور اكتشافه، ولا تعتمد على الحفظ دون مراجعة."]
+],note:"لا توجد كمية واحدة تناسب الجميع. اضبط خطتك بحسب وقتك وإتقانك، واجعل للمراجعة نصيبًا ثابتًا."}
+];
+const wzDoorList=document.createElement("div");
+wzDoorList.id="wzQuranDoorList";wzDoorList.className="card";
+wzDoorList.innerHTML="<h3>أبواب علوم القرآن</h3><p class='muted'>اختر بابًا لعرض مواده وفوائده.</p><div class='wz-home-grid'>"+wzQuranDoors.map(d=>"<button type='button' class='wz-mini-tile' data-wz-door='"+d.id+"'>"+d.icon+" "+safeText(d.title)+"</button>").join("")+"</div><div id='wzQuranDoorDetail' class='hidden' style='margin-top:14px'></div>";
+const wzDoorDetail=wzDoorList.querySelector("#wzQuranDoorDetail");
+wzQuranDoors.forEach(d=>{
+const b=wzDoorList.querySelector("[data-wz-door='"+d.id+"']");
+b.addEventListener("click",()=>{
+wzDoorDetail.classList.remove("hidden");
+wzDoorDetail.innerHTML="<button type='button' class='secondary' id='wzQuranDoorBack'>رجوع إلى الأبواب</button><h3>"+d.icon+" "+safeText(d.title)+"</h3><p class='muted'>"+safeText(d.intro)+"</p>"+d.items.map(x=>"<div class='item'><h3>"+safeText(x[0])+"</h3><p class='quote'>"+safeText(x[1])+"</p><p class='source'>"+safeText(x[2])+"</p></div>").join("")+"<div class='notice'>"+safeText(d.note)+"</div>";
+wzDoorList.querySelector("#wzQuranDoorBack").onclick=()=>{wzDoorDetail.classList.add("hidden");wzDoorDetail.innerHTML=""};
+});
+});
+
 const tafsirCard=document.getElementById("wzTafsirSurah")?.closest(".card");
-if(tafsirCard){const tafsirSection=addSection("wzTafsirTab","<h2>علوم القرآن</h2><p class='muted'>قسم علوم القرآن الكريم، ويضم حاليًا تفسير الآيات. ستضاف إليه أبواب علوم القرآن وفضائله والتدبر والحفظ والمراجعة.</p>");tafsirSection.appendChild(tafsirCard);addTab("wzTafsirTab","علوم القرآن");}
+if(tafsirCard){const tafsirSection=addSection("wzTafsirTab","<h2>علوم القرآن</h2><p class='muted'>التفسير وأبواب نافعة لفهم القرآن وتدبره وحفظه.</p>");tafsirSection.appendChild(wzDoorList);tafsirSection.appendChild(tafsirCard);}
 const oldShow=window.showTab;window.showTab=function(id){if(id==="wzCalendarV134"){showExtra(id);return}if(typeof oldShow==="function")oldShow(id)};
 addTab("stories","القصص");
 
