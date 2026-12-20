@@ -16,8 +16,15 @@ box.innerHTML=`
  <p class="source">مصدر النص: الموسوعة القرآنية — مصحف الأوقاف الليبية (قالون)، رقم المصحف 12.</p>
 </div>
 <div class="card">
- <h3>ختمات قرّاء ليبيين — رواية قالون</h3>
- <p class="muted">اختر القارئ لفتح الختمة الكاملة والاستماع إلى السور أو الأحزاب. التشغيل والتحميل يقدمهما مصدر التلاوة نفسه.</p>
+ <h3>ختمة الشيخ محمد عبد السلام أبو سنينة</h3>
+ <p class="muted">ختمة كاملة برواية قالون عن نافع. مشغل مباشر داخل وَذَكِّرْ، مثل الشكل السابق.</p>
+ <div style="width:100%;overflow:hidden;border-radius:12px;background:#f7f7f4">
+  <iframe title="ختمة محمد أبو سنينة برواية قالون عن نافع" src="https://www.tvquran.com/ar/recitation/294/collection_embeddable" style="width:100%;height:680px;border:0" loading="lazy" allow="autoplay"></iframe>
+ </div>
+</div>
+<div class="card">
+ <h3>ختمات قرّاء ليبيين أخرى — رواية قالون</h3>
+ <p class="muted">اختر القارئ من البطاقات التالية لفتح ختمته الكاملة.</p>
  <div id="wzLibyanReciters"></div>
 </div>`;
 tab.appendChild(box);
