@@ -240,7 +240,8 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        rescheduleSavedSchedules(this);\n        scheduleDailyPost(this);
+        rescheduleSavedSchedules(this);
+        scheduleDailyPost(this);
         UpdateChecker.resumePending(this);
     }
 
@@ -301,17 +302,17 @@ public class MainActivity extends Activity {
             String gregorian = day.optString("gregorian", today);
             String hijri = day.optString("hijri", "غير متاح");
             StringBuilder post = new StringBuilder();
-            post.append("وَذَكِّرْ | ").append(gregorian).append("\\n");
-            post.append("التاريخ الهجري: ").append(hijri).append("\\n\\n");
-            post.append("مواقيت الصلاة في ").append(city).append(":\\n");
-            post.append("الفجر: ").append(times.optString("fajr", "—")).append(" | الشروق: ").append(times.optString("sunrise", "—")).append("\\n");
-            post.append("الظهر: ").append(times.optString("dhuhr", "—")).append(" | العصر: ").append(times.optString("asr", "—")).append("\\n");
-            post.append("المغرب: ").append(times.optString("maghrib", "—")).append(" | العشاء: ").append(times.optString("isha", "—")).append("\\n\\n");
-            post.append("🌿 ذكر اليوم:\\n").append(dhikr.optString("text", "")).append("\\n");
-            if (!dhikr.optString("source", "").isEmpty()) post.append("المصدر: ").append(dhikr.optString("source")).append("\\n");
-            post.append("\\n📖 آية اليوم:\\n").append(ayah.optString("text", "")).append("\\n");
-            if (!ayah.optString("source", "").isEmpty()) post.append("— ").append(ayah.optString("source")).append("\\n");
-            post.append("\\nوَذَكِّرْ فَإِنَّ الذِّكْرَىٰ تَنْفَعُ الْمُؤْمِنِينَ");
+            post.append("وَذَكِّرْ | ").append(gregorian).append("\n");
+            post.append("التاريخ الهجري: ").append(hijri).append("\n\n");
+            post.append("مواقيت الصلاة في ").append(city).append(":\n");
+            post.append("الفجر: ").append(times.optString("fajr", "—")).append(" | الشروق: ").append(times.optString("sunrise", "—")).append("\n");
+            post.append("الظهر: ").append(times.optString("dhuhr", "—")).append(" | العصر: ").append(times.optString("asr", "—")).append("\n");
+            post.append("المغرب: ").append(times.optString("maghrib", "—")).append(" | العشاء: ").append(times.optString("isha", "—")).append("\n\n");
+            post.append("🌿 ذكر اليوم:\n").append(dhikr.optString("text", "")).append("\n");
+            if (!dhikr.optString("source", "").isEmpty()) post.append("المصدر: ").append(dhikr.optString("source")).append("\n");
+            post.append("\n📖 آية اليوم:\n").append(ayah.optString("text", "")).append("\n");
+            if (!ayah.optString("source", "").isEmpty()) post.append("— ").append(ayah.optString("source")).append("\n");
+            post.append("\nوَذَكِّرْ فَإِنَّ الذِّكْرَىٰ تَنْفَعُ الْمُؤْمِنِينَ");
             return post.toString();
         } catch (Exception e) { return ""; }
     }
