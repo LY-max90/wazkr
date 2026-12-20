@@ -46,8 +46,6 @@ footer{text-align:center;color:#99a39d;font-size:10px;padding:16px}
  <h2>مرحباً بك</h2>
  <div class="card"><h3>ابدأ بالتذكير اليوم</h3><p class="muted">تصفّح المكتبة، أضف منشوراتك، ونظّم أوقات النشر التي تريدها.</p><button class="primary" onclick="showTab('library')">تصفح المكتبة الإسلامية</button></div>
  
- <h2>المصحف الشريف</h2>
- <div class="card"><h3>رواية قالون عن نافع</h3><p class="muted">تلاوة الشيخ الليبي محمد عبد السلام أبو سنينة</p><button class="primary" onclick="showTab('quranAudio')">استمع إلى القرآن الكريم</button></div>
  <h2>مواقيت الصلاة</h2>
   <div class="card" id="wzPrayerHome"><p class="muted">جارٍ تحميل مواقيت الصلاة...</p><button class="secondary" onclick="showTab(&quot;prayerTimes&quot;)">عرض المواقيت كاملة</button></div>
   <h2>ذكر مختار</h2><div class="card" id="dailyCard"></div><h2>قصة وعبرة اليوم</h2><div class="card" id="dailyStoryPreview"></div>
@@ -63,11 +61,6 @@ footer{text-align:center;color:#99a39d;font-size:10px;padding:16px}
   </div>
   <button class="secondary" style="width:100%" onclick="showTab(&quot;home&quot;)">العودة إلى الرئيسية</button>
  </section>
-<section id="quranAudio" class="hidden">
- <h2>المصحف الصوتي برواية قالون</h2>
- <div class="card"><h3>الشيخ محمد عبد السلام أبو سنينة</h3><p class="muted">ختمة كاملة من 114 سورة برواية قالون عن نافع. مشغل الصوت مقدم من موقع تلفزيون القرآن الكريم.</p><div style="width:100%;overflow:hidden;border-radius:12px;background:#f7f7f4"><iframe title="ختمة محمد أبو سنينة برواية قالون عن نافع" src="https://www.tvquran.com/ar/recitation/294/collection_embeddable" style="width:100%;height:680px;border:0" loading="lazy" allow="autoplay"></iframe></div><p class="muted">للاستماع والتحميل من المصدر: <a href="https://www.tvquran.com/ar/scholar/377/profile/%D9%85%D8%AD%D9%85%D8%AF-%D8%B9%D8%A8%D8%AF%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85-%D8%A3%D8%A8%D9%88-%D8%B3%D9%86%D9%8A%D9%86%D8%A9" target="_blank" rel="noopener">صفحة القارئ والسور الـ114</a>.</p></div>
- <button class="secondary" style="width:100%;margin-bottom:12px" onclick="showTab('home')">العودة إلى الرئيسية</button>
-</section>
 <section id="stories" class="hidden">
  <h2>قصص وعِبَر</h2>
  <p class="muted">اختر قسم القصص، ثم اختر القصة التي تريد قراءتها. ستجد نصها والعبرة منها ومصدرها.</p>
@@ -240,6 +233,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigato
 <script src="./extras.js"></script>
 <script src="./features.js"></script>
 <script src="./enhancements.js"></script>
+<script src="./quran-library.js?v=1"></script>
 <script>
 function wzPermission(kind){if(!window.AndroidWazkr||!AndroidWazkr.openPermissionSettings){alert('هذه الميزة متاحة داخل تطبيق أندرويد فقط.');return;}AndroidWazkr.openPermissionSettings(kind);}
 function wzRefreshPermissionStatus(){if(!window.AndroidWazkr||!AndroidWazkr.getPermissionStatus)return;try{const s=JSON.parse(AndroidWazkr.getPermissionStatus());const el=document.getElementById('wzPermissionStatus');if(el)el.textContent='حالة الصلاحيات: الظهور فوق التطبيقات '+(s.overlay?'مفعّل':'غير مفعّل')+' • استثناء البطارية '+(s.battery?'مفعّل':'غير مفعّل')+' • الإشعارات '+(s.notifications?'مفعّلة':'غير مفعّلة')+' • التنبيهات الدقيقة '+(s.exact?'مفعّلة':'غير مفعّلة');}catch(e){}}
