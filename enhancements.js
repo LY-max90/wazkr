@@ -99,24 +99,29 @@ addTab("wzRuqya","الرقية");
 const ruqyaShortcut=document.createElement("div");ruqyaShortcut.className="card";ruqyaShortcut.innerHTML="<h3>الرقية الشرعية</h3><p class='muted'>آيات وأدعية ثابتة للقراءة والنسخ.</p><button class='secondary' type='button' id='wzOpenRuqya'>فتح الرقية الشرعية</button>";home.appendChild(ruqyaShortcut);
 $("wzOpenRuqya").onclick=()=>window.showTab("wzRuqya");
 
-/* Preview the exact text that will be scheduled, updating as the user edits. */
+/* Preview and choose the exact library item before saving a schedule. */
 const scheduleText=$("scheduleCustomText"),scheduleType=$("scheduleType");
+let wzScheduleChoiceIndex=0,wzScheduleChoiceType="";
 if(scheduleType&&typeof seed!=="undefined"){const known=new Set([...scheduleType.options].map(o=>o.value));[...new Set(seed.map(x=>x.cat).filter(Boolean))].forEach(cat=>{if(!known.has(cat))scheduleType.add(new Option(cat,cat))})}
 if(scheduleText&&scheduleType&&!$("wzSchedulePreview")){
- const preview=document.createElement("div");preview.id="wzSchedulePreview";preview.className="card";preview.style.marginTop="10px";preview.innerHTML="<h3>معاينة المنشور قبل النشر</h3><div id='wzPreviewTitle' class='tag'>محتوى المكتبة</div><p id='wzPreviewText' class='quote'></p><p id='wzPreviewSource' class='source'></p>";
+ const preview=document.createElement("div");preview.id="wzSchedulePreview";preview.className="card";preview.style.marginTop="10px";preview.innerHTML="<h3>معاينة المنشور قبل النشر</h3><div id='wzPreviewTitle' class='tag'>محتوى المكتبة</div><p id='wzPreviewText' class='quote'></p><p id='wzPreviewSource' class='source'></p><div class='actions' id='wzPreviewActions'><button class='secondary' type='button' id='wzChangeScheduleItem'>تغيير المحتوى</button><span class='muted' id='wzChoiceCount'></span></div>";
  scheduleText.insertAdjacentElement("afterend",preview);
- const updatePreview=()=>{
-  const custom=scheduleText.value.trim(),type=scheduleType.value;let item=null;
-  if(custom)item={title:"منشور مخصص",text:custom,source:"النص الذي كتبته"};
-  else if(type==="منشوراتي الخاصة")item=data.mine[0]||null;
-  else{const options=seed.filter(x=>x.cat===type);item=options.length?options[data.schedules.length%options.length]:null}
+ const updatePreview=(reset)=>{
+  const custom=scheduleText.value.trim(),type=scheduleType.value;let item=null,options=[];
+  if(reset||type!==wzScheduleChoiceType){wzScheduleChoiceIndex=0;wzScheduleChoiceType=type}
+  if(custom){item={title:"منشور مخصص",text:custom,source:"النص الذي كتبته"};window.wzSelectedScheduleItem=null}
+  else if(type==="منشوراتي الخاصة"){item=data.mine[0]||null;window.wzSelectedScheduleItem=null}
+  else{options=seed.filter(x=>x.cat===type);if(options.length){wzScheduleChoiceIndex=((wzScheduleChoiceIndex%options.length)+options.length)%options.length;item=options[wzScheduleChoiceIndex];window.wzSelectedScheduleItem=item}else window.wzSelectedScheduleItem=null}
   $("wzPreviewTitle").textContent=item?(item.title||item.cat||type):type;
   $("wzPreviewText").textContent=item?(item.text||""):"لا يوجد محتوى في هذا القسم بعد.";
   $("wzPreviewSource").textContent=item?(item.source||""):"اختر قسماً آخر أو أضف محتوى.";
+  $("wzPreviewActions").style.display=(!custom&&type!=="منشوراتي الخاصة"&&options.length>1)?"flex":"none";
+  $("wzChoiceCount").textContent=options.length?(wzScheduleChoiceIndex+1)+" / "+options.length:"";
  };
- scheduleText.addEventListener("input",updatePreview);scheduleType.addEventListener("change",updatePreview);updatePreview();
+ $("wzChangeScheduleItem").onclick=()=>{const options=seed.filter(x=>x.cat===scheduleType.value);if(options.length>1){wzScheduleChoiceIndex=(wzScheduleChoiceIndex+1)%options.length;updatePreview(false)}};
+ scheduleText.addEventListener("input",()=>updatePreview(false));scheduleType.addEventListener("change",()=>updatePreview(true));updatePreview(true);
  const originalAddSchedule=window.addSchedule;
- window.addSchedule=function(){const before=data.schedules.length;originalAddSchedule();if(data.schedules.length>before){scheduleText.value="";updatePreview()}};
+ window.addSchedule=function(){const before=data.schedules.length;originalAddSchedule();if(data.schedules.length>before){scheduleText.value="";wzScheduleChoiceIndex=0;window.wzSelectedScheduleItem=null;updatePreview(true)}};
 }
 
 })();
