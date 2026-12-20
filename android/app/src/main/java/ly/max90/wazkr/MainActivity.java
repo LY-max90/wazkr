@@ -66,19 +66,37 @@ public class MainActivity extends Activity {
                         && (uri.getPath() == null || uri.getPath().startsWith("/wazkr"));
                 } catch (Exception ignored) { return false; }
             }
+            private boolean isBlockedWrongSite(String url) {
+                try {
+                    String host = Uri.parse(url).getHost();
+                    return host != null && ("max90.github.io".equalsIgnoreCase(host)
+                        || host.toLowerCase(Locale.ROOT).endsWith(".max90.github.io"));
+                } catch (Exception ignored) { return false; }
+            }
+            private void blockWrongSite() {
+                Toast.makeText(MainActivity.this, "تم منع رابط غير صحيح لحماية وَذَكِّرْ.", Toast.LENGTH_LONG).show();
+            }
             @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) {
+                if (isBlockedWrongSite(url)) {
+                    view.stopLoading();
+                    blockWrongSite();
+                    view.post(() -> view.loadUrl(HOME));
+                    return;
+                }
                 if (isTrusted(url)) view.addJavascriptInterface(new AppBridge(), "AndroidWazkr");
                 else view.removeJavascriptInterface("AndroidWazkr");
                 super.onPageStarted(view, url, icon);
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 String url = request.getUrl().toString();
+                if (isBlockedWrongSite(url)) { blockWrongSite(); return true; }
                 if (isTrusted(url)) return false;
                 try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
                 catch (Exception ignored) { }
                 return true;
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                if (isBlockedWrongSite(url)) { blockWrongSite(); return true; }
                 if (isTrusted(url)) return false;
                 try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
                 catch (Exception ignored) { }
