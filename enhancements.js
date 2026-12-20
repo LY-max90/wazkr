@@ -97,8 +97,6 @@ function drawWzRuqya(){
 }
 wzRuqyaSelect.addEventListener("change",drawWzRuqya);drawWzRuqya();
 addTab("wzRuqya","الرقية");
-const ruqyaShortcut=document.createElement("div");ruqyaShortcut.className="card";ruqyaShortcut.innerHTML="<h3>الرقية الشرعية</h3><p class='muted'>آيات وأدعية ثابتة للقراءة والنسخ.</p><button class='secondary' type='button' id='wzOpenRuqya'>فتح الرقية الشرعية</button>";home.appendChild(ruqyaShortcut);
-$("wzOpenRuqya").onclick=()=>window.showTab("wzRuqya");
 
 /* Preview and choose the exact library item before saving a schedule. */
 const scheduleText=$("scheduleCustomText"),scheduleType=$("scheduleType");
