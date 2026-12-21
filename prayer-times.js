@@ -25,7 +25,7 @@
     if($('wzPrayerHome'))$('wzPrayerHome').innerHTML='<div class="row between"><b>'+selectedCity.name_ar+'</b><span class="source">'+currentGregorian(d)+'</span></div>'+NAMES.filter(x=>x[0]!=='sunrise').map(([key,label])=>'<div class="row between" style="padding:6px 1px;border-bottom:1px solid var(--line)"><span>'+label+'</span><b>'+formatPrayerTime(day[key])+'</b></div>').join('')+upcoming+'<button class="secondary" style="width:100%;margin-top:8px" onclick="showTab(\'prayerTimes\')">عرض المواقيت كاملة</button>';
     if($('wzPrayerDate'))$('wzPrayerDate').textContent='اليوم: '+currentGregorian(d)+' • '+currentHijri(d);
   }
-  function selectCity(slug){selectedCity=prayerData.cities.find(c=>c.slug===slug)||prayerData.cities.find(c=>c.slug==='tripoli')||prayerData.cities[0];if(!selectedCity)return;try{localStorage.setItem('wazkr_prayer_city',selectedCity.slug)}catch(e){}const d=libyaDate(),day=getDay(selectedCity,d);if(day)renderTimes(day,d);else{if($('wzPrayerList'))$('wzPrayerList').textContent='لا توجد مواقيت مسجلة لهذا اليوم في قاعدة البيانات.';if($('wzPrayerHome'))$('wzPrayerHome').textContent='لا توجد مواقيت مسجلة لهذا اليوم.'}if(localStorage.getItem('wazkr_daily_post_enabled')==='1'&&window.AndroidWazkr&&AndroidWazkr.isDailyPostEnabled&&AndroidWazkr.isDailyPostEnabled())syncDailyPostConfig()}
+  function selectCity(slug){selectedCity=prayerData.cities.find(c=>c.slug===slug)||prayerData.cities.find(c=>c.slug==='tripoli')||prayerData.cities[0];if(!selectedCity)return;try{localStorage.setItem('wazkr_prayer_city',selectedCity.slug)}catch(e){}const d=libyaDate(),day=getDay(selectedCity,d);if(day)renderTimes(day,d);else{if($('wzPrayerList'))$('wzPrayerList').textContent='لا توجد مواقيت مسجلة لهذا اليوم في قاعدة البيانات.';if($('wzPrayerHome'))$('wzPrayerHome').textContent='لا توجد مواقيت مسجلة لهذا اليوم.'}if(localStorage.getItem('wazkr_prayer_post_enabled')==='1')syncPrayerPostConfig()}
   function fillCities(){const select=$('wzPrayerCity');if(!select)return;const sorted=prayerData.cities.slice().sort((a,b)=>a.name_ar.localeCompare(b.name_ar,'ar'));select.innerHTML=sorted.map(c=>'<option value="'+c.slug+'">'+c.name_ar+'</option>').join('');let saved='';try{saved=localStorage.getItem('wazkr_prayer_city')||''}catch(e){}const initial=sorted.some(c=>c.slug===saved)?saved:(sorted.some(c=>c.slug==='alzawiah')?'alzawiah':'tripoli');select.value=initial;select.onchange=()=>selectCity(select.value);selectCity(initial)}
   function dailyContent(){
     const items=(typeof seed!=='undefined'&&Array.isArray(seed))?seed:[];
@@ -36,32 +36,67 @@
     const ayahs=items.filter(x=>x.cat==='آيات'&&x.text).map(x=>({text:x.text,source:x.source||''}));
     return {adhkar,ayahs};
   }
-  function syncDailyPostConfig(){
-    if(!selectedCity||!prayerData||!window.AndroidWazkr||typeof AndroidWazkr.configureDailyPost!=='function')return false;
-    const content=dailyContent();
-    if(!content.adhkar.length||!content.ayahs.length){const status=$('wzDailyPostStatus');if(status)status.textContent='لا توجد أذكار وآيات موثقة كافية في المكتبة لتفعيل النشر.';return false;}
+  function morningContent(){
+    const items=(typeof seed!=='undefined'&&Array.isArray(seed))?seed:[];
+    return items.filter(x=>(x.cat==='أذكار الصباح'||x.cat==='أذكار يومية')&&x.text)
+      .map(x=>({text:x.text,source:x.source||''}));
+  }
+  function prayerDays(){
     const now=libyaDate(),days=[];
     for(let i=0;i<370;i++){
       const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i,12,0,0);
       const prayer=getDay(selectedCity,d);if(!prayer)continue;
       const year=d.getFullYear(),month=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');
-      days.push({date:year+'-'+month+'-'+day,sequence:Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000),gregorian:currentGregorian(d),hijri:currentHijri(d),times:{fajr:prayer.fajr,sunrise:prayer.sunrise,dhuhr:prayer.dhuhr,asr:prayer.asr,maghrib:prayer.maghrib,isha:prayer.isha}});
+      days.push({date:year+'-'+month+'-'+day,gregorian:currentGregorian(d),hijri:currentHijri(d),
+        times:{fajr:prayer.fajr,sunrise:prayer.sunrise,dhuhr:prayer.dhuhr,asr:prayer.asr,maghrib:prayer.maghrib,isha:prayer.isha}});
     }
-    if(!days.length)return false;
-    AndroidWazkr.configureDailyPost(JSON.stringify({city:selectedCity.name_ar,days,adhkar:content.adhkar,ayahs:content.ayahs}));
-    const status=$('wzDailyPostStatus');if(status)status.textContent='مفعّل: سيُجهّز منشور جديد يومياً الساعة 8:00 صباحاً لمدينة '+selectedCity.name_ar+'.';
+    return days;
+  }
+  function syncMorningPostConfig(){
+    if(!window.AndroidWazkr||typeof AndroidWazkr.configureMorningPost!=='function')return false;
+    const adhkar=morningContent();
+    if(!adhkar.length){alert('لا توجد أذكار صباحية في المكتبة حالياً.');return false;}
+    const time=$('wzMorningPostTime')?.value||localStorage.getItem('wazkr_morning_post_time')||'08:00';
+    AndroidWazkr.configureMorningPost(JSON.stringify({adhkar}),time);
+    try{localStorage.setItem('wazkr_morning_post_time',time)}catch(e){}
+    const status=$('wzMorningPostStatus');if(status)status.textContent='مفعّلة يومياً الساعة '+time+'. يتغير الذكر تلقائياً.';
     return true;
   }
-  window.wzEnableDailyPost=function(){
-    if(!window.AndroidWazkr||typeof AndroidWazkr.configureDailyPost!=='function'){alert('تفعيل النشر اليومي يحتاج إلى تطبيق أندرويد المثبّت.');return;}
+  function syncPrayerPostConfig(){
+    if(!selectedCity||!prayerData||!window.AndroidWazkr||typeof AndroidWazkr.configurePrayerPost!=='function')return false;
+    const days=prayerDays();if(!days.length)return false;
+    const time=$('wzPrayerPostTime')?.value||localStorage.getItem('wazkr_prayer_post_time')||'08:00';
+    AndroidWazkr.configurePrayerPost(JSON.stringify({city:selectedCity.name_ar,days}),time);
+    try{localStorage.setItem('wazkr_prayer_post_time',time)}catch(e){}
+    const status=$('wzPrayerPostStatus');if(status)status.textContent='مفعّلة يومياً الساعة '+time+' لمدينة '+selectedCity.name_ar+'.';
+    return true;
+  }
+  window.wzEnableMorningPost=function(){
+    if(!window.AndroidWazkr||typeof AndroidWazkr.configureMorningPost!=='function'){alert('تفعيل الجدولة يحتاج إلى تطبيق أندرويد المثبّت.');return;}
+    if(syncMorningPostConfig())try{localStorage.setItem('wazkr_morning_post_enabled','1')}catch(e){}
+  };
+  window.wzDisableMorningPost=function(){
+    if(window.AndroidWazkr&&typeof AndroidWazkr.cancelMorningPost==='function')AndroidWazkr.cancelMorningPost();
+    try{localStorage.removeItem('wazkr_morning_post_enabled')}catch(e){}
+    const status=$('wzMorningPostStatus');if(status)status.textContent='جدولة أذكار الصباح متوقفة.';
+  };
+  window.wzEnablePrayerPost=function(){
+    if(!window.AndroidWazkr||typeof AndroidWazkr.configurePrayerPost!=='function'){alert('تفعيل الجدولة يحتاج إلى تطبيق أندرويد المثبّت.');return;}
     if(!prayerData||!selectedCity){alert('انتظر حتى تكتمل مواقيت الصلاة ثم أعد المحاولة.');return;}
-    if(syncDailyPostConfig())try{localStorage.setItem('wazkr_daily_post_enabled','1')}catch(e){}
+    if(syncPrayerPostConfig())try{localStorage.setItem('wazkr_prayer_post_enabled','1')}catch(e){}
   };
-  window.wzDisableDailyPost=function(){
-    if(window.AndroidWazkr&&typeof AndroidWazkr.cancelDailyPost==='function')AndroidWazkr.cancelDailyPost();
-    try{localStorage.removeItem('wazkr_daily_post_enabled')}catch(e){}
-    const status=$('wzDailyPostStatus');if(status)status.textContent='المنشور اليومي متوقف.';
+  window.wzDisablePrayerPost=function(){
+    if(window.AndroidWazkr&&typeof AndroidWazkr.cancelPrayerPost==='function')AndroidWazkr.cancelPrayerPost();
+    try{localStorage.removeItem('wazkr_prayer_post_enabled')}catch(e){}
+    const status=$('wzPrayerPostStatus');if(status)status.textContent='جدولة مواقيت الصلاة متوقفة.';
   };
+  function restoreDailyPostControls(){
+    const morningTime=$('wzMorningPostTime'),prayerTime=$('wzPrayerPostTime');
+    if(morningTime)morningTime.value=localStorage.getItem('wazkr_morning_post_time')||'08:00';
+    if(prayerTime)prayerTime.value=localStorage.getItem('wazkr_prayer_post_time')||'08:00';
+    if(localStorage.getItem('wazkr_morning_post_enabled')==='1')syncMorningPostConfig();
+    if(localStorage.getItem('wazkr_prayer_post_enabled')==='1')syncPrayerPostConfig();
+  }
   async function load(){
     const home=$('wzPrayerHome');try{
       try{prayerData=await readCache()}catch(e){}
@@ -83,5 +118,5 @@
   function refresh(){const d=libyaDate();updateDate(d);if(prayerData&&selectedCity){const day=getDay(selectedCity,d);if(day)renderTimes(day,d)}}
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
   window.addEventListener('focus',refresh);
-  load().then(()=>{refresh();setInterval(refresh,60000)}).catch(()=>{});
+  load().then(()=>{refresh();restoreDailyPostControls();setInterval(refresh,60000)}).catch(()=>{});
 })();
