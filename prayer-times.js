@@ -38,7 +38,7 @@
   }
   function morningContent(){
     const items=(typeof seed!=='undefined'&&Array.isArray(seed))?seed:[];
-    return items.filter(x=>(x.cat==='أذكار الصباح'||x.cat==='أذكار يومية')&&x.text)
+    return items.filter(x=>x.cat==='أذكار الصباح'&&x.text)
       .map(x=>({text:x.text,source:x.source||''}));
   }
   function prayerDays(){
