@@ -261,6 +261,7 @@ public class MainActivity extends Activity {
         rescheduleSavedSchedules(this);
         scheduleDailyPost(this);
         rescheduleConfiguredDailyPost(this, "wazkr_morning_post", "wazkr_morning_adhkar");
+        rescheduleConfiguredDailyPost(this, "wazkr_evening_post", "wazkr_evening_adhkar");
         rescheduleConfiguredDailyPost(this, "wazkr_prayer_post", "wazkr_prayer_times");
         UpdateChecker.resumePending(this);
     }
