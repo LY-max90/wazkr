@@ -134,16 +134,18 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void prepareFacebookPost(String postText) {
             if (postText == null || postText.trim().isEmpty()) return;
+            final String cleanPost = removeDuplicatedWholePost(postText);
             runOnUiThread(() -> {
                 Intent intent = new Intent(MainActivity.this, FacebookBrowserActivity.class);
-                intent.putExtra("wazkr_post_text", postText);
+                intent.putExtra("wazkr_post_text", cleanPost);
                 startActivity(intent);
             });
         }
         @JavascriptInterface public void scheduleFacebookPost(String id, String postText, String time, String days, String title) {
             if (id == null || postText == null || postText.trim().isEmpty() || time == null) return;
+            final String cleanPost = removeDuplicatedWholePost(postText);
             runOnUiThread(() -> {
-                MainActivity.scheduleFacebookPost(MainActivity.this, id, postText, time,
+                MainActivity.scheduleFacebookPost(MainActivity.this, id, cleanPost, time,
                     days == null ? "كل يوم" : days, title == null ? "تذكير من وَذَكِّرْ" : title);
                 if (Build.VERSION.SDK_INT >= 33 &&
                     checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -264,6 +266,23 @@ public class MainActivity extends Activity {
         rescheduleConfiguredDailyPost(this, "wazkr_evening_post", "wazkr_evening_adhkar");
         rescheduleConfiguredDailyPost(this, "wazkr_prayer_post", "wazkr_prayer_times");
         UpdateChecker.resumePending(this);
+    }
+
+    // Prevent an identical complete post from being appended twice by the WebView bridge.
+    private static String removeDuplicatedWholePost(String value) {
+        if (value == null) return "";
+        String text = value.trim();
+        if (text.isEmpty()) return "";
+        int middle = text.length() / 2;
+        for (int split = Math.max(0, middle - 3); split <= Math.min(text.length(), middle + 3); split++) {
+            String left = text.substring(0, split).trim();
+            String right = text.substring(split).trim();
+            if (!left.isEmpty() && left.equals(right)) {
+                android.util.Log.w("WazkrFacebook", "Removed duplicated full post payload");
+                return left;
+            }
+        }
+        return text;
     }
 
     private static final String DAILY_POST_ID = "wazkr_daily_8am";
