@@ -194,7 +194,6 @@ public class FacebookBrowserActivity extends Activity {
             + "editor.focus();"
             + "if(editor.tagName==='TEXTAREA'||editor.tagName==='INPUT'){var proto=editor.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;var setter=Object.getOwnPropertyDescriptor(proto,'value').set;setter.call(editor,text);}"
             + "else{var range=document.createRange();range.selectNodeContents(editor);var selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);document.execCommand('delete',false,null);range=document.createRange();range.selectNodeContents(editor);range.collapse(true);selection.removeAllRanges();selection.addRange(range);document.execCommand('insertText',false,text);}"
-            + "editor.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:text}));"
             + "editor.dispatchEvent(new Event('change',{bubbles:true}));return 'READY';"
             + "})()";
         browser.evaluateJavascript(js, value -> {
