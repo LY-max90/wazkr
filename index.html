@@ -367,14 +367,62 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)wzRefreshP
   const source=(sourceEl.value||'').trim();if(source){ctx.fillStyle='#dfc98f';ctx.font='34px '+fontStack();ctx.fillText(source,W/2,1170,820);}ctx.fillStyle='#c6a45b';ctx.beginPath();ctx.arc(W/2,1230,5,0,Math.PI*2);ctx.fill();
  }
  async function openFacebook(){if(window.AndroidWazkr&&typeof window.AndroidWazkr.openFacebookBrowser==='function'){window.AndroidWazkr.openFacebookBrowser();return;}try{const opened=window.open('https://m.facebook.com/','_blank');if(!opened)location.href='https://m.facebook.com/';}catch(_){location.href='https://m.facebook.com/';}}
+ function setPublishStatus(message,isError=false){
+  statusEl.textContent=message;
+  statusEl.style.color=isError?'#b42318':'';
+ }
+ function downloadPng(dataUrl){
+  const link=document.createElement('a');
+  link.href=dataUrl;link.download='wazkr-text-card.png';
+  link.style.display='none';document.body.appendChild(link);
+  link.click();link.remove();
+ }
  async function publishCard(){
   publishBtn.disabled=true;publishBtn.textContent='جارٍ تجهيز البطاقة...';
-  try{await document.fonts.ready;const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('PNG export failed')),'image/png'));const file=new File([blob],'wazkr-text-card.png',{type:'image/png'});let shared=false;
-   if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'بطاقة من وَذَكِّرْ',text:'تذكير من وَذَكِّرْ'});shared=true;}catch(err){if(err&&err.name==='AbortError')return;}}
-   if(!shared){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='wazkr-text-card.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000);}
-   await openFacebook();
-  }catch(e){alert('تعذر تجهيز صورة البطاقة. حاول مرة أخرى أو استخدم متصفحًا يدعم تصدير PNG.');}
-  finally{publishBtn.disabled=false;publishBtn.textContent='نشر على فيسبوك';}
+  setPublishStatus('جاري تجهيز البطاقة...');
+  let dataUrl='';
+  try{
+   try{if(document.fonts&&document.fonts.ready)await document.fonts.ready;}catch(_){}
+   try{
+    if(typeof canvas.toBlob==='function'){
+     const blob=await new Promise((resolve,reject)=>{
+      try{canvas.toBlob(value=>value?resolve(value):reject(new Error('تعذر إنشاء PNG')), 'image/png');}
+      catch(error){reject(error);}
+     });
+     dataUrl=await new Promise((resolve,reject)=>{
+      const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('تعذر قراءة صورة PNG'));reader.readAsDataURL(blob);
+     });
+    }
+   }catch(_){dataUrl='';}
+   if(!dataUrl){
+    try{dataUrl=canvas.toDataURL('image/png');if(!dataUrl||!dataUrl.startsWith('data:image/png'))throw new Error('PNG data URL invalid');}
+    catch(error){throw new Error('تعذر تحويل البطاقة إلى PNG: '+(error&&error.message?error.message:'خطأ غير معروف'));}
+   }
+   let shared=false;
+   try{
+    if(navigator.share&&typeof navigator.share==='function'&&typeof File!=='undefined'){
+     const response=await fetch(dataUrl),blob=await response.blob(),file=new File([blob],'wazkr-text-card.png',{type:'image/png'});
+     const canShare=!navigator.canShare||navigator.canShare({files:[file]});
+     if(canShare){await navigator.share({files:[file],title:'بطاقة من وَذَكِّرْ',text:'بطاقة من وَذَكِّرْ'});shared=true;}
+    }
+   }catch(_){shared=false;}
+   if(shared){
+    setPublishStatus('تم فتح قائمة المشاركة. اختر فيسبوك لإكمال نشر البطاقة.');
+    return;
+   }
+   downloadPng(dataUrl);
+   setPublishStatus('تم طلب تنزيل البطاقة بصيغة PNG. افتح فيسبوك لرفع الصورة.');
+   // Delay navigation briefly so the WebView can process the download click first.
+   window.setTimeout(function(){
+    try{window.location.href='https://m.facebook.com/';}
+    catch(_){setPublishStatus('تم طلب تنزيل البطاقة. افتح https://m.facebook.com/ يدويًا.',true);}
+   },900);
+  }catch(error){
+   setPublishStatus(error&&error.message?error.message:'تعذر تجهيز البطاقة. حاول مرة أخرى.',true);
+   publishBtn.disabled=false;publishBtn.textContent='إعادة المحاولة';
+   return;
+  }
+  publishBtn.disabled=false;publishBtn.textContent='نشر على فيسبوك';
  }
  textEl.addEventListener('input',drawCard);sourceEl.addEventListener('input',drawCard);publishBtn.addEventListener('click',publishCard);loadCardFonts();
 })();
