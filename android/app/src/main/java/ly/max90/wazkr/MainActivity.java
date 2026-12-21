@@ -338,10 +338,14 @@ public class MainActivity extends Activity {
             StringBuilder post = new StringBuilder();
             post.append("وَذَكِّرْ | ").append(gregorian).append("\n");
             post.append("التاريخ الهجري: ").append(hijri).append("\n\n");
-            post.append("مواقيت الصلاة في ").append(city).append(":\n");
-            post.append("الفجر: ").append(times.optString("fajr", "—")).append(" | الشروق: ").append(times.optString("sunrise", "—")).append("\n");
-            post.append("الظهر: ").append(times.optString("dhuhr", "—")).append(" | العصر: ").append(times.optString("asr", "—")).append("\n");
-            post.append("المغرب: ").append(times.optString("maghrib", "—")).append(" | العشاء: ").append(times.optString("isha", "—")).append("\n\n");
+            post.append("أوقات الصلاة في ").append(city).append(":\n");
+            post.append("الفجر: ").append(formatPrayerTime(times.optString("fajr", "—"))).append("\n");
+            post.append("الشروق: ").append(formatPrayerTime(times.optString("sunrise", "—"))).append("\n");
+            post.append("الظهر: ").append(formatPrayerTime(times.optString("dhuhr", "—"))).append("\n");
+            post.append("العصر: ").append(formatPrayerTime(times.optString("asr", "—"))).append("\n");
+            post.append("المغرب: ").append(formatPrayerTime(times.optString("maghrib", "—"))).append("\n");
+            post.append("العشاء: ").append(formatPrayerTime(times.optString("isha", "—"))).append("\n\n");
+            post.append("﴿إِنَّ الصَّلَاةَ كَانَتْ عَلَى الْمُؤْمِنِينَ كِتَابًا مَوْقُوتًا﴾").append("\n\n");
             post.append("🌿 ذكر اليوم:\n").append(dhikr.optString("text", "")).append("\n");
             if (!dhikr.optString("source", "").isEmpty()) post.append("المصدر: ").append(dhikr.optString("source")).append("\n");
             post.append("\n📖 آية اليوم:\n").append(ayah.optString("text", "")).append("\n");
