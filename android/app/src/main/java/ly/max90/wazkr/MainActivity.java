@@ -278,6 +278,8 @@ public class MainActivity extends Activity {
         super.onResume();
         rescheduleSavedSchedules(this);
         scheduleDailyPost(this);
+        rescheduleConfiguredDailyPost(this, "wazkr_morning_post", "wazkr_morning_adhkar");
+        rescheduleConfiguredDailyPost(this, "wazkr_prayer_post", "wazkr_prayer_times");
         UpdateChecker.resumePending(this);
     }
 
@@ -365,22 +367,8 @@ public class MainActivity extends Activity {
     }
 
     public static void scheduleDailyPost(Context context) {
-        if (!context.getSharedPreferences("wazkr_daily_post", Context.MODE_PRIVATE).getBoolean("enabled", false)) return;
-        Intent intent = new Intent(context, AlarmReceiver.class);
-        intent.putExtra("schedule_id", DAILY_POST_ID);
-        PendingIntent pending = PendingIntent.getBroadcast(context, DAILY_POST_ID.hashCode(), intent,
-            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-        if (alarms == null) return;
-        Calendar next = Calendar.getInstance(java.util.TimeZone.getTimeZone("Africa/Tripoli"), Locale.ROOT);
-        next.set(Calendar.HOUR_OF_DAY, 8);
-        next.set(Calendar.MINUTE, 0);
-        next.set(Calendar.SECOND, 0);
-        next.set(Calendar.MILLISECOND, 0);
-        if (next.getTimeInMillis() <= System.currentTimeMillis()) next.add(Calendar.DAY_OF_YEAR, 1);
-        if (Build.VERSION.SDK_INT >= 31 && alarms.canScheduleExactAlarms())
-            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.getTimeInMillis(), pending);
-        else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.getTimeInMillis(), pending);
+        // The previous combined daily post is intentionally retired.
+        cancelDailyPost(context);
     }
 
     public static void cancelDailyPost(Context context) {
