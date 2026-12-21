@@ -13,6 +13,7 @@ import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 import android.widget.Toast;
+import android.util.Log;
 
 import java.util.List;
 import java.util.Locale;
@@ -26,6 +27,7 @@ public class FacebookAutoPublishService extends AccessibilityService {
     private long lastAttempt = 0;
     private long armedAt = 0;
     private int attempts = 0;
+    private int inspectedNodes = 0;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     private final Runnable scanLoop = new Runnable() {
@@ -67,11 +69,13 @@ public class FacebookAutoPublishService extends AccessibilityService {
 
         lastAttempt = now;
         attempts++;
+        inspectedNodes = 0;
         AccessibilityNodeInfo target = findPublishButtonAcrossWindows();
+        Log.i("WazkrFacebook", "scan attempt=" + attempts + " nodes=" + inspectedNodes
+                + " target=" + describeNode(target));
 
         // انتظر تحميل زر النشر وتفعيله، بحد أقصى يقارب 8 ثوانٍ.
-        if (target == null || !target.isVisibleToUser()
-                || !target.isEnabled() || !target.isClickable()) {
+        if (target == null || !target.isVisibleToUser() || !target.isEnabled()) {
             if (attempts >= 15 || now - armedAt >= 12000) {
                 finishAttempt(false);
             }
@@ -86,7 +90,10 @@ public class FacebookAutoPublishService extends AccessibilityService {
         }
 
         // نقرة Accessibility واحدة فقط. إذا رفضها النظام، نستخدم الإيماءة مرة واحدة.
-        if (target.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+        boolean clickResult = target.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+        Log.i("WazkrFacebook", "ACTION_CLICK=" + clickResult + " clickable=" + target.isClickable()
+                + " bounds=" + bounds.toShortString());
+        if (clickResult) {
             awaitingClickCheck = true;
             clickSentAt = System.currentTimeMillis();
             return;
@@ -124,6 +131,7 @@ public class FacebookAutoPublishService extends AccessibilityService {
 
     private AccessibilityNodeInfo findPublishNode(AccessibilityNodeInfo node) {
         if (node == null) return null;
+        inspectedNodes++;
 
         String text = normalize(node.getText());
         String description = normalize(node.getContentDescription());
@@ -151,6 +159,15 @@ public class FacebookAutoPublishService extends AccessibilityService {
             if (found != null) return found;
         }
         return null;
+    }
+
+    private String describeNode(AccessibilityNodeInfo node) {
+        if (node == null) return "none";
+        String label = normalize(node.getText());
+        if (label.isEmpty()) label = normalize(node.getContentDescription());
+        String id = node.getViewIdResourceName();
+        return "label=" + label + ",id=" + (id == null ? "" : id)
+                + ",clickable=" + node.isClickable() + ",enabled=" + node.isEnabled();
     }
 
     private boolean tapNodeByGesture(AccessibilityNodeInfo node) {
@@ -181,6 +198,7 @@ public class FacebookAutoPublishService extends AccessibilityService {
                     }
                 }, handler);
 
+        Log.i("WazkrFacebook", "dispatchGesture accepted=" + accepted + " bounds=" + bounds.toShortString());
         if (!accepted) gesturePending = false;
         return accepted;
     }
