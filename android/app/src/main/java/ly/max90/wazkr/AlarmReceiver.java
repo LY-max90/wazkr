@@ -56,12 +56,10 @@ public class AlarmReceiver extends BroadcastReceiver {
         if (text.contains(prayerMarker)) {
             text = text.replace(prayerMarker, "").trim();
             String prayerSection = buildPrayerTimesAppendix(context);
-            if (prayerSection.isEmpty()) {
-                // Do not publish an incomplete morning post without verified times.
-                MainActivity.rescheduleSavedSchedule(context, id);
-                return;
-            }
-            text = text + "\n\n" + prayerSection;
+            // Prayer-time configuration may not be available yet (for example,
+            // before the first successful sync). Never discard the user's
+            // scheduled morning adhkar post because the optional appendix is absent.
+            if (!prayerSection.isEmpty()) text = text + "\n\n" + prayerSection;
         }
 
         // Keep a fallback notification in case Android blocks the background launch.
