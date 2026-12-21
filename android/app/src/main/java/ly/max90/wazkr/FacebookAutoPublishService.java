@@ -31,7 +31,7 @@ public class FacebookAutoPublishService extends AccessibilityService {
     private final Runnable scanLoop = new Runnable() {
         @Override public void run() {
             scanAndClick();
-            handler.postDelayed(this, 600);
+            handler.postDelayed(this, 800);
         }
     };
 
@@ -69,7 +69,7 @@ public class FacebookAutoPublishService extends AccessibilityService {
         }
 
         if (armedAt == 0) armedAt = now;
-        if (now - armedAt < 1500 || now - lastAttempt < 800) return;
+        if (now - armedAt < 1200 || now - lastAttempt < 800) return;
 
         lastAttempt = now;
         attempts++;
@@ -78,7 +78,7 @@ public class FacebookAutoPublishService extends AccessibilityService {
         // انتظر تحميل زر النشر وتفعيله، بحد أقصى يقارب 8 ثوانٍ.
         if (target == null || !target.isVisibleToUser()
                 || !target.isEnabled() || !target.isClickable()) {
-            if (attempts >= 10 || now - armedAt >= 10000) {
+            if (attempts >= 15 || now - armedAt >= 12000) {
                 finishAttempt(false);
             }
             return;
@@ -87,7 +87,7 @@ public class FacebookAutoPublishService extends AccessibilityService {
         Rect bounds = new Rect();
         target.getBoundsInScreen(bounds);
         if (bounds.isEmpty() || bounds.width() < 12 || bounds.height() < 12) {
-            if (attempts >= 10 || now - armedAt >= 10000) finishAttempt(false);
+            if (attempts >= 15 || now - armedAt >= 12000) finishAttempt(false);
             return;
         }
 
@@ -191,7 +191,44 @@ public class FacebookAutoPublishService extends AccessibilityService {
         return accepted;
     }
 
-    private void finishAttempt(boolean uiChanged) {
+    private boolean hasExplicitPublishSuccessAcrossWindows() {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root != null && containsExplicitSuccess(root)) return true;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            List<AccessibilityWindowInfo> windows = getWindows();
+            if (windows != null) {
+                for (AccessibilityWindowInfo window : windows) {
+                    if (window == null) continue;
+                    AccessibilityNodeInfo windowRoot = window.getRoot();
+                    if (windowRoot != null && containsExplicitSuccess(windowRoot)) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean containsExplicitSuccess(AccessibilityNodeInfo node) {
+        if (node == null) return false;
+        String text = normalize(node.getText());
+        String description = normalize(node.getContentDescription());
+        if (isExplicitSuccessText(text) || isExplicitSuccessText(description)) return true;
+        for (int i = 0; i < node.getChildCount(); i++) {
+            if (containsExplicitSuccess(node.getChild(i))) return true;
+        }
+        return false;
+    }
+
+    private boolean isExplicitSuccessText(String value) {
+        if (value == null || value.isEmpty()) return false;
+        return value.contains("تم نشر منشورك")
+                || value.contains("تمت مشاركة منشورك")
+                || value.contains("تم نشر منشورك بنجاح")
+                || value.contains("your post has been published")
+                || value.contains("your post was published")
+                || value.contains("post published");
+    }
+
+    private void finishAttempt(boolean confirmed) {
         handled = true;
         awaitingClickCheck = false;
         gesturePending = false;
@@ -200,10 +237,15 @@ public class FacebookAutoPublishService extends AccessibilityService {
         attempts = 0;
         getSharedPreferences("wazkr_auto", MODE_PRIVATE)
                 .edit().putBoolean("armed", false).apply();
-        String message = uiChanged
-                ? "تغيّرت واجهة فيسبوك بعد أمر النشر. تحقق من ظهور المنشور؛ لم يصلنا تأكيد نهائي من فيسبوك."
-                : "لم يتأكد تنفيذ النشر؛ بقي زر «نشر» ظاهراً أو لم يظهر. أوقفنا المحاولة لتجنب تكرار المنشور. تحقق من فيسبوك.";
+        String message = confirmed
+                ? "ظهرت رسالة تأكيد صريحة من فيسبوك تفيد بنشر المنشور."
+                : "أُرسلت نقرة واحدة، لكن لم تظهر رسالة تأكيد صريحة من فيسبوك. نتيجة النشر غير مؤكدة؛ تحقق من الصفحة قبل إعادة المحاولة.";
         Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+        if (confirmed) {
+            Intent done = new Intent(FacebookBrowserActivity.ACTION_FACEBOOK_POST_CLICKED);
+            done.setPackage(getPackageName());
+            sendBroadcast(done);
+        }
     }
 
     private String normalize(CharSequence value) {
