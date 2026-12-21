@@ -385,7 +385,6 @@ public class FacebookAutoPublishService extends AccessibilityService {
         lastAttempt = 0;
         stableCandidate = "";
         stableCandidateCount = 0;
-        verificationStarted = false;
         handler.removeCallbacks(scanLoop);
         handler.post(scanLoop);
     }
