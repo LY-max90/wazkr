@@ -29,9 +29,11 @@
   function fillCities(){const select=$('wzPrayerCity');if(!select)return;const sorted=prayerData.cities.slice().sort((a,b)=>a.name_ar.localeCompare(b.name_ar,'ar'));select.innerHTML=sorted.map(c=>'<option value="'+c.slug+'">'+c.name_ar+'</option>').join('');let saved='';try{saved=localStorage.getItem('wazkr_prayer_city')||''}catch(e){}const initial=sorted.some(c=>c.slug===saved)?saved:(sorted.some(c=>c.slug==='alzawiah')?'alzawiah':'tripoli');select.value=initial;select.onchange=()=>selectCity(select.value);selectCity(initial)}
   function dailyContent(){
     const items=(typeof seed!=='undefined'&&Array.isArray(seed))?seed:[];
-    const reliable=/صحيح البخاري|صحيح مسلم|سنن أبي داود|سنن الترمذي|سنن النسائي|سنن ابن ماجه|موطأ مالك|مسند أحمد/;
-    const adhkar=items.filter(x=>(x.cat==='أذكار الصباح'||x.cat==='أذكار يومية')&&x.text&&x.source&&reliable.test(x.source)).map(x=>({text:x.text,source:x.source}));
-    const ayahs=items.filter(x=>x.cat==='آيات'&&x.text&&x.source).map(x=>({text:x.text,source:x.source}));
+    // Use the verified library entries as stored. Many authentic built-in adhkar
+    // carry descriptive source labels rather than book titles, so do not reject
+    // them with a narrow source-name allowlist.
+    const adhkar=items.filter(x=>(x.cat==='أذكار الصباح'||x.cat==='أذكار يومية')&&x.text).map(x=>({text:x.text,source:x.source||''}));
+    const ayahs=items.filter(x=>x.cat==='آيات'&&x.text).map(x=>({text:x.text,source:x.source||''}));
     return {adhkar,ayahs};
   }
   function syncDailyPostConfig(){
