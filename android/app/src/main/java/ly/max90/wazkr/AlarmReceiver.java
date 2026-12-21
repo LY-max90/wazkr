@@ -137,13 +137,14 @@ public class AlarmReceiver extends BroadcastReceiver {
             if (times == null) return "";
             String city = config.optString("city", "المدينة المحددة");
             StringBuilder out = new StringBuilder();
-            out.append("🕌 مواقيت الصلاة في ").append(city).append(":\n");
-            out.append("الفجر: ").append(formatPrayerTime(times.optString("fajr", "")))
-                .append(" | الشروق: ").append(formatPrayerTime(times.optString("sunrise", ""))).append("\n");
-            out.append("الظهر: ").append(formatPrayerTime(times.optString("dhuhr", "")))
-                .append(" | العصر: ").append(formatPrayerTime(times.optString("asr", ""))).append("\n");
-            out.append("المغرب: ").append(formatPrayerTime(times.optString("maghrib", "")))
-                .append(" | العشاء: ").append(formatPrayerTime(times.optString("isha", "")));
+            out.append("أوقات الصلاة في ").append(city).append(":\n");
+            out.append("الفجر: ").append(formatPrayerTime(times.optString("fajr", ""))).append("\n");
+            out.append("الشروق: ").append(formatPrayerTime(times.optString("sunrise", ""))).append("\n");
+            out.append("الظهر: ").append(formatPrayerTime(times.optString("dhuhr", ""))).append("\n");
+            out.append("العصر: ").append(formatPrayerTime(times.optString("asr", ""))).append("\n");
+            out.append("المغرب: ").append(formatPrayerTime(times.optString("maghrib", ""))).append("\n");
+            out.append("العشاء: ").append(formatPrayerTime(times.optString("isha", ""))).append("\n\n");
+            out.append("﴿إِنَّ الصَّلَاةَ كَانَتْ عَلَى الْمُؤْمِنِينَ كِتَابًا مَوْقُوتًا﴾");
             return out.toString();
         } catch (Exception ignored) {
             return "";
