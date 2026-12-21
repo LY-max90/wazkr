@@ -344,7 +344,7 @@ public class MainActivity extends Activity {
     }
 
     public static void scheduleDailyPost(Context context) {
-        // The previous combined daily post is intentionally retired.
+        // The previous combined daily post is intentionally retired; independent post settings are stored separately.
         cancelDailyPost(context);
     }
 
