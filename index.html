@@ -272,6 +272,7 @@ function restoreNativeSchedules(){if(!window.AndroidWazkr||typeof window.Android
 setTimeout(restoreNativeSchedules,1200);
 
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  if(sessionStorage.getItem('wz-sw-refreshing'))sessionStorage.removeItem('wz-sw-refreshing');
   const hadController=!!navigator.serviceWorker.controller;
   if(hadController){
     navigator.serviceWorker.addEventListener('controllerchange',()=>{
