@@ -43,6 +43,20 @@ public class AlarmReceiver extends BroadcastReceiver {
         String title = intent.getStringExtra("post_title");
         if (id == null || text == null || text.trim().isEmpty()) return;
 
+        // Morning adhkar schedules carry a marker so today's city prayer times
+        // are added at alarm time, not frozen when the schedule is first saved.
+        final String prayerMarker = "[[WAZKR_PRAYER_TIMES]]";
+        if (text.contains(prayerMarker)) {
+            text = text.replace(prayerMarker, "").trim();
+            String prayerSection = buildPrayerTimesAppendix(context);
+            if (prayerSection.isEmpty()) {
+                // Do not publish an incomplete morning post without verified times.
+                MainActivity.rescheduleSavedSchedule(context, id);
+                return;
+            }
+            text = text + "\n\n" + prayerSection;
+        }
+
         // Keep a fallback notification in case Android blocks the background launch.
         showNotification(context, id, text, title);
 
@@ -72,6 +86,59 @@ public class AlarmReceiver extends BroadcastReceiver {
         }
 
         MainActivity.rescheduleSavedSchedule(context, id);
+    }
+
+
+    private String buildPrayerTimesAppendix(Context context) {
+        try {
+            org.json.JSONObject config = new org.json.JSONObject(
+                context.getSharedPreferences("wazkr_daily_post", Context.MODE_PRIVATE)
+                    .getString("config", "{}"));
+            java.text.SimpleDateFormat keyFormat =
+                new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US);
+            keyFormat.setTimeZone(java.util.TimeZone.getTimeZone("Africa/Tripoli"));
+            String today = keyFormat.format(new java.util.Date());
+            org.json.JSONArray days = config.optJSONArray("days");
+            org.json.JSONObject day = null;
+            if (days != null) {
+                for (int i = 0; i < days.length(); i++) {
+                    org.json.JSONObject candidate = days.optJSONObject(i);
+                    if (candidate != null && today.equals(candidate.optString("date"))) {
+                        day = candidate;
+                        break;
+                    }
+                }
+            }
+            if (day == null) return "";
+            org.json.JSONObject times = day.optJSONObject("times");
+            if (times == null) return "";
+            String city = config.optString("city", "المدينة المحددة");
+            StringBuilder out = new StringBuilder();
+            out.append("🕌 مواقيت الصلاة في ").append(city).append(":\n");
+            out.append("الفجر: ").append(formatPrayerTime(times.optString("fajr", "")))
+                .append(" | الشروق: ").append(formatPrayerTime(times.optString("sunrise", ""))).append("\n");
+            out.append("الظهر: ").append(formatPrayerTime(times.optString("dhuhr", "")))
+                .append(" | العصر: ").append(formatPrayerTime(times.optString("asr", ""))).append("\n");
+            out.append("المغرب: ").append(formatPrayerTime(times.optString("maghrib", "")))
+                .append(" | العشاء: ").append(formatPrayerTime(times.optString("isha", "")));
+            return out.toString();
+        } catch (Exception ignored) {
+            return "";
+        }
+    }
+
+    private String formatPrayerTime(String value) {
+        try {
+            String[] parts = value.split(":");
+            int hour = Integer.parseInt(parts[0]);
+            int minute = Integer.parseInt(parts[1]);
+            String period = hour < 12 ? "صباحاً" : "مساءً";
+            int displayHour = hour % 12;
+            if (displayHour == 0) displayHour = 12;
+            return String.format(java.util.Locale.US, "%d:%02d %s", displayHour, minute, period);
+        } catch (Exception ignored) {
+            return value == null || value.isEmpty() ? "—" : value;
+        }
     }
 
     private void showNotification(Context context, String id, String postText, String title) {
