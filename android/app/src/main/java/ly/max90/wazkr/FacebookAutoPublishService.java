@@ -2,19 +2,20 @@ package ly.max90.wazkr;
 
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.GestureDescription;
-import android.content.SharedPreferences;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Path;
 import android.graphics.Rect;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 import android.widget.Toast;
-import android.util.Log;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -23,21 +24,46 @@ public class FacebookAutoPublishService extends AccessibilityService {
     private boolean gesturePending = false;
     private boolean awaitingClickCheck = false;
     private boolean gestureFallbackUsed = false;
+    private boolean pasteVerificationPending = false;
     private long clickSentAt = 0;
     private long lastAttempt = 0;
     private long armedAt = 0;
     private int attempts = 0;
-    private int inspectedNodes = 0;
-    private int inspectedWindows = 0;
-    private final StringBuilder diagnosticCandidates = new StringBuilder();
-    private final Handler handler = new Handler(Looper.getMainLooper());
+    private int activeWindowId = -1;
+    private String activeWindowPackage = "";
 
+    private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable scanLoop = new Runnable() {
         @Override public void run() {
             scanAndClick();
             handler.postDelayed(this, 800);
         }
     };
+
+    private static final class WindowRoot {
+        final AccessibilityNodeInfo root;
+        final int windowId;
+        final String packageName;
+
+        WindowRoot(AccessibilityNodeInfo root) {
+            this.root = root;
+            this.windowId = root.getWindowId();
+            CharSequence pkg = root.getPackageName();
+            this.packageName = pkg == null ? "" : pkg.toString();
+        }
+    }
+
+    private static final class NodeMatch {
+        final AccessibilityNodeInfo node;
+        final int windowId;
+        final String packageName;
+
+        NodeMatch(AccessibilityNodeInfo node, int windowId, String packageName) {
+            this.node = node;
+            this.windowId = windowId;
+            this.packageName = packageName;
+        }
+    }
 
     @Override public void onAccessibilityEvent(AccessibilityEvent event) {
         scanAndClick();
@@ -50,41 +76,64 @@ public class FacebookAutoPublishService extends AccessibilityService {
             gesturePending = false;
             awaitingClickCheck = false;
             gestureFallbackUsed = false;
+            pasteVerificationPending = false;
             armedAt = 0;
             clickSentAt = 0;
             lastAttempt = 0;
             attempts = 0;
+            activeWindowId = -1;
+            activeWindowPackage = "";
             return;
         }
-        if (handled || gesturePending) return;
+        if (handled || gesturePending || pasteVerificationPending) return;
+
+        if (prefs.getBoolean("paste_pending", false)
+                && !prefs.getBoolean("paste_verified", false)) {
+            if (prefs.getBoolean("paste_attempted", false)) {
+                stopPaste("A previous paste attempt exists but was not verified; refusing to paste again.");
+                return;
+            }
+            attemptAccessibilityPaste(prefs);
+            return;
+        }
+
+        if (!prefs.getBoolean("paste_verified", false)) {
+            Log.w("WazkrFacebook", "STOP: publish is armed but paste has not been verified.");
+            stopPaste("Paste was not verified; publishing is blocked.");
+            return;
+        }
 
         long now = System.currentTimeMillis();
         if (awaitingClickCheck) {
             if (now - clickSentAt < 3000) return;
-            // اختفاء زر النشر ليس دليلاً على النجاح؛ نبحث عن رسالة نجاح صريحة فقط.
             finishAttempt(hasExplicitPublishSuccessAcrossWindows());
             return;
         }
 
         if (armedAt == 0) armedAt = now;
         if (now - armedAt < 1200 || now - lastAttempt < 800) return;
-
         lastAttempt = now;
         attempts++;
-        inspectedNodes = 0;
-        inspectedWindows = 0;
-        diagnosticCandidates.setLength(0);
-        AccessibilityNodeInfo target = findPublishButtonAcrossWindows();
-        Log.i("WazkrFacebook", "DIAG armed=" + prefs.getBoolean("armed", false)
-                + " attempt=" + attempts + " windows=" + inspectedWindows
-                + " nodes=" + inspectedNodes + " candidates=[" + diagnosticCandidates
-                + "] target=" + describeNode(target));
 
-        // انتظر تحميل زر النشر وتفعيله، بحد أقصى يقارب 8 ثوانٍ.
+        int expectedWindowId = prefs.getInt("paste_window_id", -1);
+        String expectedPackage = prefs.getString("paste_window_package", "");
+        AccessibilityNodeInfo root = findRootForWindow(expectedWindowId);
+        if (root == null) {
+            Log.i("WazkrFacebook", "PUBLISH_WAIT windowId=" + expectedWindowId
+                    + " package=" + expectedPackage + " rootFound=false attempt=" + attempts);
+            if (attempts >= 15 || now - armedAt >= 12000) finishAttempt(false);
+            return;
+        }
+
+        int[] inspected = new int[]{0};
+        StringBuilder candidates = new StringBuilder();
+        AccessibilityNodeInfo target = findPublishNode(root, inspected, candidates);
+        Log.i("WazkrFacebook", "PUBLISH_SCAN package=" + packageName(root)
+                + " windowId=" + expectedWindowId + " nodes=" + inspected[0]
+                + " candidates=[" + candidates + "] target=" + describeNode(target));
+
         if (target == null || !target.isVisibleToUser() || !target.isEnabled()) {
-            if (attempts >= 15 || now - armedAt >= 12000) {
-                finishAttempt(false);
-            }
+            if (attempts >= 15 || now - armedAt >= 12000) finishAttempt(false);
             return;
         }
 
@@ -95,9 +144,10 @@ public class FacebookAutoPublishService extends AccessibilityService {
             return;
         }
 
-        // نقرة Accessibility واحدة فقط. إذا رفضها النظام، نستخدم الإيماءة مرة واحدة.
         boolean clickResult = target.performAction(AccessibilityNodeInfo.ACTION_CLICK);
-        Log.i("WazkrFacebook", "ACTION_CLICK=" + clickResult + " clickable=" + target.isClickable()
+        Log.i("WazkrFacebook", "PUBLISH_CLICK package=" + packageName(root)
+                + " actionClick=" + clickResult + " clickable=" + target.isClickable()
+                + " enabled=" + target.isEnabled() + " visible=" + target.isVisibleToUser()
                 + " bounds=" + bounds.toShortString());
         if (clickResult) {
             awaitingClickCheck = true;
@@ -113,34 +163,214 @@ public class FacebookAutoPublishService extends AccessibilityService {
         }
     }
 
-    private AccessibilityNodeInfo findPublishButtonAcrossWindows() {
-        AccessibilityNodeInfo root = getRootInActiveWindow();
-        if (root != null) {
-            inspectedWindows++;
-            AccessibilityNodeInfo found = findPublishNode(root);
-            if (found != null) return found;
+    private void attemptAccessibilityPaste(SharedPreferences prefs) {
+        List<WindowRoot> roots = collectWindowRoots();
+        StringBuilder windows = new StringBuilder();
+        NodeMatch match = null;
+        boolean editableSeen = false;
+        boolean pasteSupportedSeen = false;
+
+        for (WindowRoot item : roots) {
+            if (windows.length() > 0) windows.append(" | ");
+            windows.append("id=").append(item.windowId).append(",package=").append(item.packageName);
+            NodeMatch candidate = findEditableNode(item.root, item.windowId, item.packageName);
+            if (candidate != null) {
+                editableSeen = true;
+                if (supportsAction(candidate.node, AccessibilityNodeInfo.ACTION_PASTE)) {
+                    pasteSupportedSeen = true;
+                    match = candidate;
+                    if (candidate.node.isFocused()) break;
+                }
+            }
         }
+
+        Log.i("WazkrFacebook", "PASTE_DISCOVERY roots=[" + windows + "] editableFound="
+                + editableSeen + " pasteActionSupported=" + pasteSupportedSeen
+                + " selected=" + (match == null ? "none" : "windowId=" + match.windowId
+                + ",package=" + match.packageName + ",focused=" + match.node.isFocused()));
+
+        if (match == null) {
+            stopPaste("No accessible editable WebView node supporting ACTION_PASTE was exposed.");
+            return;
+        }
+
+        if (!match.node.isFocused()) {
+            boolean focusResult = match.node.performAction(AccessibilityNodeInfo.ACTION_FOCUS);
+            match.node.refresh();
+            Log.i("WazkrFacebook", "PASTE_FOCUS result=" + focusResult
+                    + " focusedAfter=" + match.node.isFocused());
+            if (!focusResult && !match.node.isFocused()) {
+                stopPaste("Editable node was found, but could not be focused.");
+                return;
+            }
+        }
+
+        String expected = prefs.getString("expected_post_text", "");
+        if (expected.isEmpty()) {
+            stopPaste("Expected post text is missing; refusing to paste.");
+            return;
+        }
+
+        // Persist the one-shot lock BEFORE invoking ACTION_PASTE.
+        boolean locked = prefs.edit()
+                .putBoolean("paste_attempted", true)
+                .putInt("paste_window_id", match.windowId)
+                .putString("paste_window_package", match.packageName)
+                .commit();
+        if (!locked) {
+            stopPaste("Could not persist the one-shot paste lock.");
+            return;
+        }
+
+        boolean pasteResult = match.node.performAction(AccessibilityNodeInfo.ACTION_PASTE);
+        Log.i("WazkrFacebook", "PASTE_ACTION editableFound=true focused="
+                + match.node.isFocused() + " actionSupported=true actionPasteResult=" + pasteResult
+                + " windowId=" + match.windowId + " package=" + match.packageName);
+        if (!pasteResult) {
+            stopPaste("ACTION_PASTE returned false; no retry will be attempted.");
+            return;
+        }
+
+        prefs.edit().putBoolean("paste_action_accepted", true).apply();
+        activeWindowId = match.windowId;
+        activeWindowPackage = match.packageName;
+        pasteVerificationPending = true;
+        final int pasteWindowId = match.windowId;
+        final String pasteWindowPackage = match.packageName;
+        handler.postDelayed(() -> verifyAccessibilityPaste(pasteWindowId, pasteWindowPackage), 650);
+    }
+
+    private void verifyAccessibilityPaste(int windowId, String windowPackage) {
+        pasteVerificationPending = false;
+        SharedPreferences prefs = getSharedPreferences("wazkr_auto", MODE_PRIVATE);
+        if (!prefs.getBoolean("armed", false) || !prefs.getBoolean("paste_attempted", false)) return;
+
+        AccessibilityNodeInfo root = findRootForWindow(windowId);
+        if (root == null) {
+            stopPaste("The editor window disappeared before post-paste verification.");
+            return;
+        }
+
+        NodeMatch editor = findEditableNode(root, windowId, packageName(root));
+        String expected = prefs.getString("expected_post_text", "");
+        String actual = editor == null || editor.node.getText() == null
+                ? "" : editor.node.getText().toString();
+        boolean matches = !expected.isEmpty()
+                && normalizeLineEndings(actual).equals(normalizeLineEndings(expected));
+
+        Log.i("WazkrFacebook", "PASTE_VERIFY package=" + windowPackage
+                + " windowId=" + windowId + " editableFound=" + (editor != null)
+                + " expectedChars=" + expected.length() + " actualChars=" + actual.length()
+                + " exactTextMatch=" + matches + " newlinePreserved="
+                + (matches && normalizeLineEndings(actual).contains("\n")));
+
+        if (!matches) {
+            stopPaste("ACTION_PASTE was accepted but the complete text/newlines were not verified.");
+            return;
+        }
+
+        activeWindowId = windowId;
+        activeWindowPackage = windowPackage;
+        prefs.edit()
+                .putBoolean("paste_verified", true)
+                .putBoolean("paste_pending", false)
+                .putBoolean("prepared_post_ready", true)
+                .putBoolean("armed", true)
+                .apply();
+        armedAt = 0;
+        lastAttempt = 0;
+        attempts = 0;
+        Log.i("WazkrFacebook", "PASTE_VERIFIED; publish search is now allowed in the same window.");
+        handler.post(scanLoop);
+    }
+
+    private String normalizeLineEndings(String value) {
+        if (value == null) return "";
+        return value.replace("\r\n", "\n").replace("\r", "\n").replace('\u00A0', ' ');
+    }
+
+    private List<WindowRoot> collectWindowRoots() {
+        List<WindowRoot> roots = new ArrayList<>();
+        AccessibilityNodeInfo active = getRootInActiveWindow();
+        if (active != null) addRootIfNew(roots, active);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             List<AccessibilityWindowInfo> windows = getWindows();
             if (windows != null) {
-                inspectedWindows = Math.max(inspectedWindows, windows.size());
                 for (AccessibilityWindowInfo window : windows) {
                     if (window == null) continue;
-                    AccessibilityNodeInfo windowRoot = window.getRoot();
-                    if (windowRoot == null) continue;
-                    AccessibilityNodeInfo found = findPublishNode(windowRoot);
-                    if (found != null) return found;
+                    AccessibilityNodeInfo root = window.getRoot();
+                    if (root != null) addRootIfNew(roots, root);
+                }
+            }
+        }
+        return roots;
+    }
+
+    private void addRootIfNew(List<WindowRoot> roots, AccessibilityNodeInfo root) {
+        int id = root.getWindowId();
+        for (WindowRoot item : roots) if (item.windowId == id) return;
+        roots.add(new WindowRoot(root));
+    }
+
+    private NodeMatch findEditableNode(AccessibilityNodeInfo node, int windowId, String pkg) {
+        if (node == null) return null;
+        NodeMatch fallback = null;
+        if (node.isEditable() && node.isVisibleToUser() && node.isEnabled()) {
+            NodeMatch current = new NodeMatch(node, windowId, pkg);
+            if (supportsAction(node, AccessibilityNodeInfo.ACTION_PASTE)) {
+                if (node.isFocused()) return current;
+                fallback = current;
+            } else {
+                fallback = current;
+            }
+        }
+        for (int i = 0; i < node.getChildCount(); i++) {
+            NodeMatch found = findEditableNode(node.getChild(i), windowId, pkg);
+            if (found != null) {
+                if (supportsAction(found.node, AccessibilityNodeInfo.ACTION_PASTE)) {
+                    if (found.node.isFocused()) return found;
+                    if (fallback == null || !supportsAction(fallback.node, AccessibilityNodeInfo.ACTION_PASTE)) {
+                        fallback = found;
+                    }
+                } else if (fallback == null) {
+                    fallback = found;
+                }
+            }
+        }
+        return fallback;
+    }
+
+    private boolean supportsAction(AccessibilityNodeInfo node, int actionId) {
+        if (node == null) return false;
+        List<AccessibilityNodeInfo.AccessibilityAction> actions = node.getActionList();
+        if (actions == null) return false;
+        for (AccessibilityNodeInfo.AccessibilityAction action : actions) {
+            if (action != null && action.getId() == actionId) return true;
+        }
+        return false;
+    }
+
+    private AccessibilityNodeInfo findRootForWindow(int windowId) {
+        if (windowId < 0) return null;
+        AccessibilityNodeInfo active = getRootInActiveWindow();
+        if (active != null && active.getWindowId() == windowId) return active;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            List<AccessibilityWindowInfo> windows = getWindows();
+            if (windows != null) {
+                for (AccessibilityWindowInfo window : windows) {
+                    if (window == null || window.getId() != windowId) continue;
+                    return window.getRoot();
                 }
             }
         }
         return null;
     }
 
-    private AccessibilityNodeInfo findPublishNode(AccessibilityNodeInfo node) {
+    private AccessibilityNodeInfo findPublishNode(AccessibilityNodeInfo node,
+                                                   int[] inspected, StringBuilder candidates) {
         if (node == null) return null;
-        inspectedNodes++;
-
+        inspected[0]++;
         String text = normalize(node.getText());
         String description = normalize(node.getContentDescription());
         String resourceId = node.getViewIdResourceName();
@@ -148,25 +378,23 @@ public class FacebookAutoPublishService extends AccessibilityService {
 
         if (isExcludedLabel(text) || isExcludedLabel(description)) return null;
         boolean publishLabel = isPublishLabel(text) || isPublishLabel(description)
-                || id.contains("publish_button") || id.contains("post_button")
-                || id.contains("btn_post");
-        if (diagnosticCandidates.length() < 1200 && (publishLabel
-                || text.contains("نشر") || description.contains("نشر")
-                || text.contains("مشاركة") || description.contains("مشاركة")
-                || text.contains("post") || description.contains("post")
-                || text.contains("publish") || description.contains("publish"))) {
-            if (diagnosticCandidates.length() > 0) diagnosticCandidates.append(" | ");
-            diagnosticCandidates.append("text=").append(text)
-                    .append(",desc=").append(description)
-                    .append(",id=").append(id)
-                    .append(",click=").append(node.isClickable())
-                    .append(",enabled=").append(node.isEnabled());
+                || id.contains("publish_button") || id.contains("post_button") || id.contains("btn_post");
+        if (candidates.length() < 1200 && (publishLabel || text.contains("نشر")
+                || description.contains("نشر") || text.contains("post")
+                || description.contains("post") || text.contains("publish")
+                || description.contains("publish"))) {
+            if (candidates.length() > 0) candidates.append(" | ");
+            candidates.append("text=").append(text).append(",desc=").append(description)
+                    .append(",id=").append(id).append(",click=").append(node.isClickable())
+                    .append(",enabled=").append(node.isEnabled())
+                    .append(",visible=").append(node.isVisibleToUser());
         }
 
-        if (publishLabel && node.isVisibleToUser()) {
+        if (publishLabel && node.isVisibleToUser() && node.isEnabled()) {
             AccessibilityNodeInfo clickable = node;
             for (int depth = 0; clickable != null && depth < 12; depth++) {
-                if (clickable.isClickable()) return clickable;
+                if (clickable.isClickable() && clickable.isEnabled()
+                        && clickable.isVisibleToUser()) return clickable;
                 clickable = clickable.getParent();
             }
             Rect bounds = new Rect();
@@ -175,10 +403,15 @@ public class FacebookAutoPublishService extends AccessibilityService {
         }
 
         for (int i = 0; i < node.getChildCount(); i++) {
-            AccessibilityNodeInfo found = findPublishNode(node.getChild(i));
+            AccessibilityNodeInfo found = findPublishNode(node.getChild(i), inspected, candidates);
             if (found != null) return found;
         }
         return null;
+    }
+
+    private String packageName(AccessibilityNodeInfo node) {
+        if (node == null || node.getPackageName() == null) return "";
+        return node.getPackageName().toString();
     }
 
     private String describeNode(AccessibilityNodeInfo node) {
@@ -187,12 +420,12 @@ public class FacebookAutoPublishService extends AccessibilityService {
         if (label.isEmpty()) label = normalize(node.getContentDescription());
         String id = node.getViewIdResourceName();
         return "label=" + label + ",id=" + (id == null ? "" : id)
-                + ",clickable=" + node.isClickable() + ",enabled=" + node.isEnabled();
+                + ",clickable=" + node.isClickable() + ",enabled=" + node.isEnabled()
+                + ",visible=" + node.isVisibleToUser();
     }
 
     private boolean tapNodeByGesture(AccessibilityNodeInfo node) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N || node == null) return false;
-
         Rect bounds = new Rect();
         node.getBoundsInScreen(bounds);
         if (bounds.isEmpty() || bounds.width() < 12 || bounds.height() < 12) return false;
@@ -202,39 +435,27 @@ public class FacebookAutoPublishService extends AccessibilityService {
         path.lineTo(bounds.centerX() + 1, bounds.centerY() + 1);
         GestureDescription.Builder builder = new GestureDescription.Builder();
         builder.addStroke(new GestureDescription.StrokeDescription(path, 0, 100));
-
         gesturePending = true;
-        boolean accepted = dispatchGesture(builder.build(),
-                new GestureResultCallback() {
-                    @Override public void onCompleted(GestureDescription gesture) {
-                        gesturePending = false;
-                        // لا نعتبر اكتمال الإيماءة دليلاً على نشر المنشور.
-                        awaitingClickCheck = true;
-                        clickSentAt = System.currentTimeMillis();
-                    }
-
-                    @Override public void onCancelled(GestureDescription gesture) {
-                        gesturePending = false;
-                    }
-                }, handler);
-
-        Log.i("WazkrFacebook", "dispatchGesture accepted=" + accepted + " bounds=" + bounds.toShortString());
+        boolean accepted = dispatchGesture(builder.build(), new GestureResultCallback() {
+            @Override public void onCompleted(GestureDescription gesture) {
+                gesturePending = false;
+                awaitingClickCheck = true;
+                clickSentAt = System.currentTimeMillis();
+            }
+            @Override public void onCancelled(GestureDescription gesture) {
+                gesturePending = false;
+                finishAttempt(false);
+            }
+        }, handler);
+        Log.i("WazkrFacebook", "PUBLISH_GESTURE accepted=" + accepted
+                + " bounds=" + bounds.toShortString());
         if (!accepted) gesturePending = false;
         return accepted;
     }
 
     private boolean hasExplicitPublishSuccessAcrossWindows() {
-        AccessibilityNodeInfo root = getRootInActiveWindow();
-        if (root != null && containsExplicitSuccess(root)) return true;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            List<AccessibilityWindowInfo> windows = getWindows();
-            if (windows != null) {
-                for (AccessibilityWindowInfo window : windows) {
-                    if (window == null) continue;
-                    AccessibilityNodeInfo windowRoot = window.getRoot();
-                    if (windowRoot != null && containsExplicitSuccess(windowRoot)) return true;
-                }
-            }
+        for (WindowRoot item : collectWindowRoots()) {
+            if (containsExplicitSuccess(item.root)) return true;
         }
         return false;
     }
@@ -260,6 +481,20 @@ public class FacebookAutoPublishService extends AccessibilityService {
                 || value.contains("post published");
     }
 
+    private void stopPaste(String reason) {
+        handled = true;
+        pasteVerificationPending = false;
+        getSharedPreferences("wazkr_auto", MODE_PRIVATE).edit()
+                .putBoolean("armed", false)
+                .putBoolean("paste_pending", false)
+                .putBoolean("paste_verified", false)
+                .putBoolean("prepared_post_ready", false)
+                .remove("expected_post_text")
+                .apply();
+        Log.e("WazkrFacebook", "PASTE_STOP reason=" + reason + "; no retry and no publish click.");
+        Toast.makeText(this, "توقف النشر لحماية المنشور: تعذر التحقق من إدراج النص. راجع سجل WazkrFacebook.", Toast.LENGTH_LONG).show();
+    }
+
     private void finishAttempt(boolean confirmed) {
         handled = true;
         awaitingClickCheck = false;
@@ -267,15 +502,19 @@ public class FacebookAutoPublishService extends AccessibilityService {
         armedAt = 0;
         clickSentAt = 0;
         attempts = 0;
-        getSharedPreferences("wazkr_auto", MODE_PRIVATE)
-                .edit()
+        SharedPreferences.Editor editor = getSharedPreferences("wazkr_auto", MODE_PRIVATE).edit()
                 .putBoolean("armed", false)
                 .putBoolean("prepared_post_ready", false)
-                .apply();
+                .putBoolean("paste_pending", false)
+                .putBoolean("paste_verified", false)
+                .remove("expected_post_text");
+        editor.apply();
+
         String message = confirmed
                 ? "ظهرت رسالة تأكيد صريحة من فيسبوك تفيد بنشر المنشور."
                 : "أُرسلت نقرة واحدة، لكن لم تظهر رسالة تأكيد صريحة من فيسبوك. نتيجة النشر غير مؤكدة؛ تحقق من الصفحة قبل إعادة المحاولة.";
         Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+        Log.i("WazkrFacebook", "PUBLISH_FINISH confirmed=" + confirmed);
         if (confirmed) {
             Intent done = new Intent(FacebookBrowserActivity.ACTION_FACEBOOK_POST_CLICKED);
             done.setPackage(getPackageName());
@@ -317,13 +556,13 @@ public class FacebookAutoPublishService extends AccessibilityService {
         super.onServiceConnected();
         handled = false;
         gesturePending = false;
+        pasteVerificationPending = false;
         lastAttempt = 0;
         armedAt = 0;
         attempts = 0;
         awaitingClickCheck = false;
         gestureFallbackUsed = false;
         clickSentAt = 0;
-        lastAttempt = 0;
         handler.removeCallbacks(scanLoop);
         handler.post(scanLoop);
     }

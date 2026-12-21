@@ -13,7 +13,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
 import android.view.ViewGroup;
-import android.view.KeyEvent;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.WebChromeClient;
@@ -178,7 +177,9 @@ public class FacebookBrowserActivity extends Activity {
         if (state != null && !pendingPost.isEmpty()) {
             android.content.SharedPreferences saved = getSharedPreferences("wazkr_auto", MODE_PRIVATE);
             String savedFingerprint = saved.getString("publish_fingerprint", "");
-            if (saved.getBoolean("prepared_post_ready", false)
+            if ((saved.getBoolean("prepared_post_ready", false)
+                    || saved.getBoolean("paste_pending", false)
+                    || saved.getBoolean("paste_attempted", false))
                     && createPostFingerprint(pendingPost.replace("\r\n", "\n").replace("\r", "\n")).equals(savedFingerprint)) {
                 pendingPost = "";
                 android.util.Log.i("WazkrFacebook", "Skipped duplicate paste after activity restore");
@@ -193,84 +194,74 @@ public class FacebookBrowserActivity extends Activity {
         if (pendingPost == null || pendingPost.trim().isEmpty() || inserting) return;
         inserting = true;
         getSharedPreferences("wazkr_auto", MODE_PRIVATE).edit().putBoolean("armed", false).apply();
-        final String postText = pendingPost;
-        final String normalizedText = postText.replace("\r\n", "\n").replace("\r", "\n");
-        String quoted = org.json.JSONObject.quote(normalizedText);
+        final String normalizedText = pendingPost.replace("\r\n", "\n").replace("\r", "\n");
         String js = "(function(){"
-            + "var text=" + quoted + ";"
             + "function visible(e){return !!(e&&(e.offsetWidth||e.offsetHeight||e.getClientRects().length));}"
             + "function findEditor(){var a=Array.from(document.querySelectorAll('[contenteditable=true],[role=textbox],textarea')).filter(visible);"
-            + "return a.find(function(e){var s=((e.getAttribute('aria-label')||'')+' '+(e.getAttribute('placeholder')||'')).toLowerCase();return /بم تفكر|اكتب|what.s on your mind|write something|create post/.test(s);})||a.find(function(e){return e.getAttribute('contenteditable')==='true'||e.getAttribute('role')==='textbox';});}"
+            + "return a.find(function(e){var s=((e.getAttribute('aria-label')||'')+' '+(e.getAttribute('placeholder')||'')).toLowerCase();return /بم تفكر|اكتب|what.s on your mind|write something|create post/.test(s);})||a.find(function(e){return e.getAttribute('contenteditable')==='true'||e.getAttribute('role')==='textbox'||e.tagName==='TEXTAREA';});}"
             + "var editor=findEditor();"
             + "if(!editor){var triggers=Array.from(document.querySelectorAll('[role=button],button,a,div[tabindex]')).filter(visible);"
             + "var trigger=triggers.find(function(e){var s=(e.innerText||e.getAttribute('aria-label')||'').trim().toLowerCase();return /بم تفكر|اكتب منشور|إنشاء منشور|what.s on your mind|create post/.test(s);});"
-            + "if(trigger)trigger.click();return 'OPENING';}"
-            + "editor.focus();"
-            + "if(editor.tagName==='TEXTAREA'||editor.tagName==='INPUT'){var proto=editor.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;var setter=Object.getOwnPropertyDescriptor(proto,'value').set;setter.call(editor,'');editor.setSelectionRange(0,0);}"
-            + "else{var range=document.createRange();range.selectNodeContents(editor);var selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);document.execCommand('delete',false,null);}"
-            + "editor.dispatchEvent(new Event('input',{bubbles:true}));"
-            + "editor.focus();return 'PASTE_READY';"
+            + "if(trigger){trigger.click();return 'OPENING';}return 'MISSING';}"
+            + "var current=(editor.tagName==='TEXTAREA'||editor.tagName==='INPUT')?editor.value:(editor.innerText||editor.textContent||'');"
+            + "if(current.trim().length>0)return 'EDITOR_NOT_EMPTY';"
+            + "editor.focus();editor.click();return 'EDITOR_READY';"
             + "})()";
         browser.evaluateJavascript(js, value -> {
-            if ("PASTE_READY".equals(value) || "\"PASTE_READY\"".equals(value)) {
-                pastePostFromClipboard(normalizedText);
+            if ("EDITOR_READY".equals(value) || "\"EDITOR_READY\"".equals(value)) {
+                prepareAccessibilityPaste(normalizedText);
             } else if ("OPENING".equals(value) || "\"OPENING\"".equals(value)) {
-                status.setText("فتحنا محرر المنشور. جارٍ تجهيزه للصق النص...");
+                status.setText("فتحنا محرر المنشور. جارٍ تجهيزه...");
                 inserting = false;
                 handler.postDelayed(this::insertPendingPost, 700);
+            } else if ("EDITOR_NOT_EMPTY".equals(value) || "\"EDITOR_NOT_EMPTY\"".equals(value)) {
+                status.setText("محرر فيسبوك يحتوي نصاً مسبقاً. أوقفت العملية لمنع دمج منشورين أو تكرارهما.");
+                inserting = false;
             } else {
-                status.setText("لم أتمكن من تجهيز محرر المنشور. لم يتم لصق النص.");
+                status.setText("لم أتمكن من العثور على محرر المنشور. لم يتم إدراج النص.");
                 inserting = false;
             }
         });
     }
 
-    private void pastePostFromClipboard(String postText) {
+    private void prepareAccessibilityPaste(String postText) {
         ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         if (clipboard == null) {
             inserting = false;
-            status.setText("تعذر الوصول إلى الحافظة؛ لم يتم لصق النص.");
+            status.setText("تعذر الوصول إلى الحافظة؛ لم يتم تجهيز المنشور.");
             return;
         }
-        clipboard.setPrimaryClip(ClipData.newPlainText("Wazkr Facebook post", postText));
-        browser.requestFocus();
-        browser.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_PASTE));
-        browser.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_PASTE));
 
-        handler.postDelayed(() -> {
-            String quoted = org.json.JSONObject.quote(postText);
-            String verifyJs = "(function(){var expected=" + quoted + ";"
-                + "function visible(e){return !!(e&&(e.offsetWidth||e.offsetHeight||e.getClientRects().length));}"
-                + "var a=Array.from(document.querySelectorAll('[contenteditable=true],[role=textbox],textarea')).filter(visible);"
-                + "var e=a.find(function(x){var s=((x.getAttribute('aria-label')||'')+' '+(x.getAttribute('placeholder')||'')).toLowerCase();return /بم تفكر|اكتب|what.s on your mind|write something|create post/.test(s);})||a.find(function(x){return x.getAttribute('contenteditable')==='true'||x.getAttribute('role')==='textbox'||x.tagName==='TEXTAREA';});"
-                + "if(!e)return 'MISSING';var actual=(e.tagName==='TEXTAREA'||e.tagName==='INPUT')?e.value:(e.innerText||e.textContent||'');"
-                + "actual=actual.replace(/\\r\\n?/g,'\\n').replace(/\\u00a0/g,' ');"
-                + "expected=expected.replace(/\\r\\n?/g,'\\n').replace(/\\u00a0/g,' ');"
-                + "return actual===expected?'MATCH':'MISMATCH';})()";
-            browser.evaluateJavascript(verifyJs, result -> {
-                if ("MATCH".equals(result) || "\"MATCH\"".equals(result)) {
-                    String postFingerprint = createPostFingerprint(postText);
-                    android.util.Log.i("WazkrFacebook", "Clipboard paste verified once; chars=" + postText.length());
-                    pendingPost = "";
-                    inserting = false;
-                    getSharedPreferences("wazkr_auto", MODE_PRIVATE).edit()
-                            .putString("publish_fingerprint", postFingerprint)
-                            .putBoolean("prepared_post_ready", true)
-                            .putBoolean("armed", false)
-                            .apply();
-                    if (!isFacebookAccessibilityEnabled()) {
-                        status.setText("تم لصق النص والتحقق منه. خدمة النشر غير مفعّلة؛ فعّلها من الزر أدناه ثم ارجع إلى هذه الشاشة، وسيبدأ النشر دون إعادة لصق النص.");
-                        return;
-                    }
-                    getSharedPreferences("wazkr_auto", MODE_PRIVATE).edit().putBoolean("armed", true).apply();
-                    status.setText("تم لصق النص والتحقق منه. نبحث عن زر «نشر»؛ ولن نكرر اللصق أو النقرة.");
-                } else {
-                    inserting = false;
-                    android.util.Log.w("WazkrFacebook", "Clipboard paste verification failed: " + result);
-                    status.setText("لم يتم التأكد من وصول النص كاملاً من الحافظة. أوقفت إعادة اللصق تلقائياً لمنع تكرار المنشور؛ أعد المحاولة يدوياً بعد مراجعة المحرر.");
-                }
-            });
-        }, 450);
+        clipboard.setPrimaryClip(ClipData.newPlainText("Wazkr Facebook post", postText));
+        String fingerprint = createPostFingerprint(postText);
+        boolean serviceEnabled = isFacebookAccessibilityEnabled();
+        boolean saved = getSharedPreferences("wazkr_auto", MODE_PRIVATE).edit()
+                .putString("expected_post_text", postText)
+                .putString("publish_fingerprint", fingerprint)
+                .putBoolean("paste_pending", true)
+                .putBoolean("paste_attempted", false)
+                .putBoolean("paste_action_accepted", false)
+                .putBoolean("paste_verified", false)
+                .putBoolean("prepared_post_ready", false)
+                .putInt("paste_window_id", -1)
+                .putString("paste_window_package", "")
+                .putBoolean("armed", serviceEnabled)
+                .commit();
+
+        pendingPost = "";
+        inserting = false;
+        if (!saved) {
+            getSharedPreferences("wazkr_auto", MODE_PRIVATE).edit()
+                    .putBoolean("armed", false).putBoolean("paste_pending", false).apply();
+            status.setText("تعذر حفظ حالة تجهيز المنشور؛ لم تبدأ محاولة اللصق.");
+            return;
+        }
+
+        if (!serviceEnabled) {
+            status.setText("تم وضع النص في الحافظة وتجهيز المحرر. فعّل خدمة النشر التلقائي ثم ارجع إلى هذه الشاشة لبدء اللصق.");
+            return;
+        }
+        status.setText("تم تجهيز الحافظة والتركيز على محرر فيسبوك. خدمة الوصول ستتحقق من المحرر ثم تلصق مرة واحدة.");
     }
 
     private String createPostFingerprint(String value) {
@@ -307,9 +298,13 @@ public class FacebookBrowserActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         android.content.SharedPreferences autoPrefs = getSharedPreferences("wazkr_auto", MODE_PRIVATE);
-        if (autoPrefs.getBoolean("prepared_post_ready", false) && isFacebookAccessibilityEnabled()) {
+        if ((autoPrefs.getBoolean("paste_pending", false)
+                || autoPrefs.getBoolean("prepared_post_ready", false))
+                && isFacebookAccessibilityEnabled()) {
             autoPrefs.edit().putBoolean("armed", true).apply();
-            if (status != null) status.setText("تم تفعيل خدمة النشر للمنشور المُدرج مسبقاً. نبحث عن زر «نشر» دون إعادة إدراج النص.");
+            if (status != null) status.setText(autoPrefs.getBoolean("paste_pending", false)
+                    ? "خدمة النشر مفعّلة. نبحث عن محرر قابل للتحرير لتنفيذ اللصق مرة واحدة."
+                    : "تم التحقق من إدراج النص مسبقاً. نبحث عن زر «نشر» دون إعادة اللصق.");
         }
         String scheduleId = getIntent().getStringExtra("wazkr_schedule_id");
         if (scheduleId != null && !scheduleId.isEmpty()) {
