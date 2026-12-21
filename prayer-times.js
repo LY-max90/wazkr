@@ -5,6 +5,15 @@
   const NAMES=[['fajr','الفجر'],['sunrise','الشروق'],['dhuhr','الظهر'],['asr','العصر'],['maghrib','المغرب'],['isha','العشاء']];
   let prayerData=null, selectedCity=null;
   const $=id=>document.getElementById(id);
+  function bridgeDiagnostic(){
+    const b=window.AndroidWazkr;
+    return 'نتيجة فحص ربط أندرويد\\n'+
+      'الجسر: '+(b?'موجود':'غير موجود')+'\\n'+
+      'الصباح: '+typeof (b&&b.configureMorningPost)+'\\n'+
+      'المساء: '+typeof (b&&b.configureEveningPost)+'\\n'+
+      'مواقيت الصلاة: '+typeof (b&&b.configurePrayerPost)+'\\n'+
+      'فيسبوك: '+typeof (b&&b.openFacebookBrowser);
+  }
   function openDB(){return new Promise((resolve,reject)=>{if(!window.indexedDB)return reject(new Error('IndexedDB غير متاح'));const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(DB_STORE))req.result.createObjectStore(DB_STORE)};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
   async function readCache(){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction(DB_STORE,'readonly'),req=tx.objectStore(DB_STORE).get(DB_KEY);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error)})}
   async function writeCache(value){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction(DB_STORE,'readwrite');tx.objectStore(DB_STORE).put(value,DB_KEY);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error)})}
@@ -87,7 +96,7 @@
     return true;
   }
   window.wzEnableMorningPost=function(){
-    if(!window.AndroidWazkr||typeof AndroidWazkr.configureMorningPost!=='function'){alert('تفعيل الجدولة يحتاج إلى تطبيق أندرويد المثبّت.');return;}
+    if(!window.AndroidWazkr||typeof AndroidWazkr.configureMorningPost!=='function'){alert(bridgeDiagnostic());return;}
     if(syncMorningPostConfig())try{localStorage.setItem('wazkr_morning_post_enabled','1')}catch(e){}
   };
   window.wzDisableMorningPost=function(){
@@ -96,7 +105,7 @@
     const status=$('wzMorningPostStatus');if(status)status.textContent='جدولة أذكار الصباح متوقفة.';
   };
   window.wzEnableEveningPost=function(){
-    if(!window.AndroidWazkr||typeof AndroidWazkr.configureEveningPost!=='function'){alert('تفعيل الجدولة يحتاج إلى تطبيق أندرويد المحدّث.');return;}
+    if(!window.AndroidWazkr||typeof AndroidWazkr.configureEveningPost!=='function'){alert(bridgeDiagnostic());return;}
     if(syncEveningPostConfig())try{localStorage.setItem('wazkr_evening_post_enabled','1')}catch(e){}
   };
   window.wzDisableEveningPost=function(){
