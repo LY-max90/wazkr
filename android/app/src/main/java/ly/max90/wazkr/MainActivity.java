@@ -202,8 +202,14 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void configureMorningPost(String config, String time) {
             saveConfiguredDailyPost(MainActivity.this, "wazkr_morning_post", "wazkr_morning_adhkar", config, time);
         }
+        @JavascriptInterface public void configureEveningPost(String config, String time) {
+            saveConfiguredDailyPost(MainActivity.this, "wazkr_evening_post", "wazkr_evening_adhkar", config, time);
+        }
         @JavascriptInterface public void configurePrayerPost(String config, String time) {
             saveConfiguredDailyPost(MainActivity.this, "wazkr_prayer_post", "wazkr_prayer_times", config, time);
+        }
+        @JavascriptInterface public void cancelEveningPost() {
+            cancelConfiguredDailyPost(MainActivity.this, "wazkr_evening_post", "wazkr_evening_adhkar");
         }
         @JavascriptInterface public void cancelMorningPost() {
             cancelConfiguredDailyPost(MainActivity.this, "wazkr_morning_post", "wazkr_morning_adhkar");
