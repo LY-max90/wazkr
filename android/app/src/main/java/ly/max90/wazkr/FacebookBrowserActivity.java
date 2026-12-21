@@ -202,15 +202,16 @@ public class FacebookBrowserActivity extends Activity {
                 String postFingerprint = createPostFingerprint(pendingPost);
                 pendingPost = "";
                 inserting = false;
-                if (!isFacebookAccessibilityEnabled()) {
-                    getSharedPreferences("wazkr_auto", MODE_PRIVATE).edit().putBoolean("armed", false).apply();
-                    status.setText("تم إدراج النص، لكن خدمة النشر غير مفعّلة. فعّل «خدمة النشر التلقائي» ثم اضغط «إدراج المنشور ثم النشر تلقائياً» مرة أخرى.");
-                    return;
-                }
                 getSharedPreferences("wazkr_auto", MODE_PRIVATE).edit()
                         .putString("publish_fingerprint", postFingerprint)
-                        .putBoolean("armed", true)
+                        .putBoolean("prepared_post_ready", true)
+                        .putBoolean("armed", false)
                         .apply();
+                if (!isFacebookAccessibilityEnabled()) {
+                    status.setText("تم إدراج النص. خدمة النشر غير مفعّلة؛ فعّلها من الزر أدناه ثم ارجع إلى هذه الشاشة، وسيبدأ النشر دون إعادة إدراج النص.");
+                    return;
+                }
+                getSharedPreferences("wazkr_auto", MODE_PRIVATE).edit().putBoolean("armed", true).apply();
                 status.setText("تم إدراج النص وتفعيل خدمة النشر. نبحث عن زر «نشر»؛ ولن نكرر النقرة، ولن نعلن النجاح دون رسالة تأكيد واضحة من فيسبوك.");
             } else if ("OPENING".equals(value) || "\"OPENING\"".equals(value)) {
                 status.setText("فتحنا محرر المنشور. جارٍ تجهيز النص تلقائياً...");
@@ -256,6 +257,11 @@ public class FacebookBrowserActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        android.content.SharedPreferences autoPrefs = getSharedPreferences("wazkr_auto", MODE_PRIVATE);
+        if (autoPrefs.getBoolean("prepared_post_ready", false) && isFacebookAccessibilityEnabled()) {
+            autoPrefs.edit().putBoolean("armed", true).apply();
+            if (status != null) status.setText("تم تفعيل خدمة النشر للمنشور المُدرج مسبقاً. نبحث عن زر «نشر» دون إعادة إدراج النص.");
+        }
         String scheduleId = getIntent().getStringExtra("wazkr_schedule_id");
         if (scheduleId != null && !scheduleId.isEmpty()) {
             android.app.NotificationManager manager =
