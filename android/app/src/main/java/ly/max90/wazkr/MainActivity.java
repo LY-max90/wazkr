@@ -212,32 +212,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void cancelPrayerPost() {
             cancelConfiguredDailyPost(MainActivity.this, "wazkr_prayer_post", "wazkr_prayer_times");
         }
-        @JavascriptInterface public void configureDailyPost(String config) {
-            if (config == null || config.trim().isEmpty()) return;
-            try {
-                JSONObject parsed = new JSONObject(config);
-                if (parsed.optJSONArray("days") == null || parsed.optJSONArray("days").length() == 0) return;
-                if (parsed.optJSONArray("adhkar") == null || parsed.optJSONArray("adhkar").length() == 0) return;
-                if (parsed.optJSONArray("ayahs") == null || parsed.optJSONArray("ayahs").length() == 0) return;
-                getSharedPreferences("wazkr_daily_post", MODE_PRIVATE).edit()
-                    .putString("config", config).putBoolean("enabled", true).apply();
-                scheduleDailyPost(MainActivity.this);
-                runOnUiThread(() -> {
-                    if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                        requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 7403);
-                    } else requestExactAlarmAccess();
-                    Toast.makeText(MainActivity.this, "تم تفعيل المنشور اليومي الساعة 8 صباحاً", Toast.LENGTH_LONG).show();
-                });
-            } catch (Exception e) {
-                runOnUiThread(() -> Toast.makeText(MainActivity.this, "تعذر حفظ إعداد المنشور اليومي", Toast.LENGTH_SHORT).show());
-            }
-        }
         @JavascriptInterface public void cancelDailyPost() {
             MainActivity.cancelDailyPost(MainActivity.this);
             runOnUiThread(() -> Toast.makeText(MainActivity.this, "تم إيقاف المنشور اليومي", Toast.LENGTH_SHORT).show());
-        }
-        @JavascriptInterface public boolean isDailyPostEnabled() {
-            return getSharedPreferences("wazkr_daily_post", MODE_PRIVATE).getBoolean("enabled", false);
         }
         @JavascriptInterface public String getPermissionStatus() {
             boolean overlay = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(MainActivity.this);
@@ -390,51 +367,6 @@ public class MainActivity extends Activity {
             if (displayHour == 0) displayHour = 12;
             return String.format(Locale.US, "%d:%02d %s", displayHour, minute, period);
         } catch (Exception e) { return value; }
-    }
-
-    public static String buildDailyPost(Context context) {
-        try {
-            JSONObject config = new JSONObject(context.getSharedPreferences("wazkr_daily_post", Context.MODE_PRIVATE).getString("config", "{}"));
-            java.text.SimpleDateFormat keyFormat = new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US);
-            keyFormat.setTimeZone(java.util.TimeZone.getTimeZone("Africa/Tripoli"));
-            String today = keyFormat.format(new java.util.Date());
-            org.json.JSONArray days = config.optJSONArray("days");
-            JSONObject day = null;
-            int sequence = 0;
-            if (days != null) for (int i = 0; i < days.length(); i++) {
-                JSONObject candidate = days.optJSONObject(i);
-                if (candidate != null && today.equals(candidate.optString("date"))) { day = candidate; sequence = candidate.optInt("sequence", i); break; }
-            }
-            if (day == null) return "";
-            org.json.JSONArray adhkar = config.optJSONArray("adhkar");
-            org.json.JSONArray ayahs = config.optJSONArray("ayahs");
-            if (adhkar == null || adhkar.length() == 0 || ayahs == null || ayahs.length() == 0) return "";
-            JSONObject dhikr = adhkar.optJSONObject(sequence % adhkar.length());
-            JSONObject ayah = ayahs.optJSONObject(sequence % ayahs.length());
-            if (dhikr == null || ayah == null) return "";
-            JSONObject times = day.optJSONObject("times");
-            if (times == null) return "";
-            String city = config.optString("city", "ليبيا");
-            String gregorian = day.optString("gregorian", today);
-            String hijri = day.optString("hijri", "غير متاح");
-            StringBuilder post = new StringBuilder();
-            post.append("وَذَكِّرْ | ").append(gregorian).append("\n");
-            post.append("التاريخ الهجري: ").append(hijri).append("\n\n");
-            post.append("أوقات الصلاة في ").append(city).append(":\n");
-            post.append("الفجر: ").append(formatPrayerTime(times.optString("fajr", "—"))).append("\n");
-            post.append("الشروق: ").append(formatPrayerTime(times.optString("sunrise", "—"))).append("\n");
-            post.append("الظهر: ").append(formatPrayerTime(times.optString("dhuhr", "—"))).append("\n");
-            post.append("العصر: ").append(formatPrayerTime(times.optString("asr", "—"))).append("\n");
-            post.append("المغرب: ").append(formatPrayerTime(times.optString("maghrib", "—"))).append("\n");
-            post.append("العشاء: ").append(formatPrayerTime(times.optString("isha", "—"))).append("\n\n");
-            post.append("﴿إِنَّ الصَّلَاةَ كَانَتْ عَلَى الْمُؤْمِنِينَ كِتَابًا مَوْقُوتًا﴾").append("\n\n");
-            post.append("🌿 ذكر اليوم:\n").append(dhikr.optString("text", "")).append("\n");
-            if (!dhikr.optString("source", "").isEmpty()) post.append("المصدر: ").append(dhikr.optString("source")).append("\n");
-            post.append("\n📖 آية اليوم:\n").append(ayah.optString("text", "")).append("\n");
-            if (!ayah.optString("source", "").isEmpty()) post.append("— ").append(ayah.optString("source")).append("\n");
-            post.append("\nوَذَكِّرْ فَإِنَّ الذِّكْرَىٰ تَنْفَعُ الْمُؤْمِنِينَ");
-            return post.toString();
-        } catch (Exception e) { return ""; }
     }
 
     public static void scheduleReminder(Context context, String id, String title, String body, long whenMillis, boolean repeatDaily) {
