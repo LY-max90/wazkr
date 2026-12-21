@@ -226,14 +226,12 @@ public class FacebookBrowserActivity extends Activity {
             + "var candidates=all.filter(function(e){var t=label(e);return visible(e)&&!e.disabled&&(/^(نشر|post|publish)$/.test(t)||/^(نشر|post|publish)\\s/.test(t)||/^(مشاركة الآن|share now)$/.test(t));});"
             + "if(!candidates.length)return false;"
             + "var e=candidates.find(function(x){return x.getAttribute('aria-disabled')!=='true';})||candidates[0];"
-            + "e.click();return true;"
+            + "return true;"
             + "})()";
         browser.evaluateJavascript(js, value -> {
             if ("true".equals(value)) {
                 getSharedPreferences("wazkr_auto", MODE_PRIVATE).edit().putBoolean("armed", false).apply();
-                status.setText("أرسل المتصفح أمر الضغط على زر «نشر». تحقق من ظهور المنشور في صفحتك.");
-                Toast.makeText(this, "تمت محاولة الضغط على زر نشر في فيسبوك.", Toast.LENGTH_LONG).show();
-                closeAfterPublish();
+                status.setText("زر «نشر» جاهز. خدمة تسهيل الاستخدام تتولى النقر الفعلي؛ لن نعتبر ظهور الزر دليلاً على نشر المنشور.");
             } else {
                 handler.postDelayed(() -> pollFacebookPublishButton(attempt + 1), 600);
             }
