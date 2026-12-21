@@ -273,7 +273,7 @@ public class MainActivity extends Activity {
         if (config == null || config.trim().isEmpty() || time == null || !time.matches("[0-9]{2}:[0-9]{2}")) return;
         try {
             JSONObject parsed = new JSONObject(config);
-            if (prefsName.equals("wazkr_morning_post")) {
+            if (prefsName.equals("wazkr_morning_post") || prefsName.equals("wazkr_evening_post")) {
                 if (parsed.optJSONArray("adhkar") == null || parsed.optJSONArray("adhkar").length() == 0) return;
             } else if (parsed.optJSONArray("days") == null || parsed.optJSONArray("days").length() == 0) return;
             context.getSharedPreferences(prefsName, Context.MODE_PRIVATE).edit().putString("config", config).putString("time", time).putBoolean("enabled", true).apply();
