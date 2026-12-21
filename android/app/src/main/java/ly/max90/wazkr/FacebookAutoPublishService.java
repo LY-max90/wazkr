@@ -28,8 +28,6 @@ public class FacebookAutoPublishService extends AccessibilityService {
     private int attempts = 0;
     private String stableCandidate = "";
     private int stableCandidateCount = 0;
-    private int clickedWindowId = -1;
-    private boolean verificationStarted = false;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     private final Runnable scanLoop = new Runnable() {
@@ -50,14 +48,12 @@ public class FacebookAutoPublishService extends AccessibilityService {
             gesturePending = false;
             awaitingClickCheck = false;
             gestureFallbackUsed = false;
-            verificationStarted = false;
             armedAt = 0;
             clickSentAt = 0;
             lastAttempt = 0;
             attempts = 0;
             stableCandidate = "";
             stableCandidateCount = 0;
-            clickedWindowId = -1;
             return;
         }
         if (handled || gesturePending) return;
@@ -110,7 +106,6 @@ public class FacebookAutoPublishService extends AccessibilityService {
         // لا نضغط حتى يبقى نفس الزر ظاهراً وثابتاً في فحصين متتاليين.
         if (stableCandidateCount < 2) return;
 
-        clickedWindowId = target.getWindowId();
         boolean clickAccepted = target.performAction(AccessibilityNodeInfo.ACTION_CLICK);
         if (clickAccepted) {
             beginPublishVerification();
@@ -145,7 +140,6 @@ public class FacebookAutoPublishService extends AccessibilityService {
 
     private void beginPublishVerification() {
         awaitingClickCheck = true;
-        verificationStarted = true;
         clickSentAt = System.currentTimeMillis();
         stableCandidate = "";
         stableCandidateCount = 0;
@@ -282,16 +276,17 @@ public class FacebookAutoPublishService extends AccessibilityService {
     }
 
     private boolean isPublishSuccessText(String value) {
-        if (value == null || value.isEmpty()) return false;
-        return value.contains("تم نشر منشورك")
-                || value.contains("تم نشر المنشور")
-                || value.contains("تمت مشاركة منشورك")
-                || value.contains("تمت مشاركة المنشور")
-                || value.contains("your post has been published")
-                || value.contains("your post was published")
-                || value.contains("post shared")
-                || value.contains("post was shared")
-                || value.contains("shared your post");
+        if (value == null || value.isEmpty() || value.length() > 100) return false;
+        // عبارات تأكيد قصيرة ومحددة فقط؛ لا نطابق نصوص المنشورات العادية داخل الخلاصة.
+        return value.equals("تم نشر منشورك")
+                || value.equals("تم نشر المنشور")
+                || value.equals("تمت مشاركة منشورك")
+                || value.equals("تمت مشاركة المنشور")
+                || value.equals("your post has been published")
+                || value.equals("your post was published")
+                || value.equals("your post has been shared")
+                || value.equals("your post was shared")
+                || value.equals("post shared");
     }
 
     private void finishAttempt(boolean confirmed) {
@@ -299,7 +294,6 @@ public class FacebookAutoPublishService extends AccessibilityService {
         handled = true;
         awaitingClickCheck = false;
         gesturePending = false;
-        verificationStarted = false;
         armedAt = 0;
         clickSentAt = 0;
         attempts = 0;
@@ -363,7 +357,6 @@ public class FacebookAutoPublishService extends AccessibilityService {
         stableCandidate = "";
         stableCandidateCount = 0;
         verificationStarted = false;
-        clickedWindowId = -1;
         handler.removeCallbacks(scanLoop);
         handler.post(scanLoop);
     }
