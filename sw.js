@@ -1,4 +1,4 @@
-const CACHE="wazkr-v69";
+const CACHE="wazkr-v70";
 const FILES=["./","./index.html","./manifest.json","./extras.js","./hadith-qudsi.js","./features.js","./enhancements.js","./prayer-times.js","./theme-gold.css","./icon.svg"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
