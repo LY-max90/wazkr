@@ -56,15 +56,9 @@ public class FacebookAutoPublishService extends AccessibilityService {
 
         long now = System.currentTimeMillis();
         if (awaitingClickCheck) {
-            if (now - clickSentAt < 2200) return;
-
-            AccessibilityNodeInfo remainingButton = findPublishButtonAcrossWindows();
-            if (remainingButton == null) {
-                finishAttempt(true);
-            } else {
-                // لا نكرر النقر: قد يكون فيسبوك قبل الطلب ولم يحدّث الشجرة بعد.
-                finishAttempt(false);
-            }
+            if (now - clickSentAt < 3000) return;
+            // اختفاء زر النشر ليس دليلاً على النجاح؛ نبحث عن رسالة نجاح صريحة فقط.
+            finishAttempt(hasExplicitPublishSuccessAcrossWindows());
             return;
         }
 
