@@ -45,7 +45,7 @@ public class AlarmReceiver extends BroadcastReceiver {
                 } catch (Exception ignored) { }
             }
             MainActivity.rescheduleConfiguredDailyPost(context,
-                morning ? "wazkr_morning_post" : "wazkr_prayer_post", id);
+                morning ? "wazkr_morning_post" : (evening ? "wazkr_evening_post" : "wazkr_prayer_post"), id);
             return;
         }
         if ("wazkr_daily_8am".equals(id)) {
