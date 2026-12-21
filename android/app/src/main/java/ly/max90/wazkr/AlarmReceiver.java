@@ -19,6 +19,7 @@ public class AlarmReceiver extends BroadcastReceiver {
             MainActivity.rescheduleSavedSchedules(context);
             MainActivity.scheduleDailyPost(context);
             MainActivity.rescheduleConfiguredDailyPost(context, "wazkr_morning_post", "wazkr_morning_adhkar");
+            MainActivity.rescheduleConfiguredDailyPost(context, "wazkr_evening_post", "wazkr_evening_adhkar");
             MainActivity.rescheduleConfiguredDailyPost(context, "wazkr_prayer_post", "wazkr_prayer_times");
             return;
         }
