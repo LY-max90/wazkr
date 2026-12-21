@@ -18,6 +18,8 @@ public class AlarmReceiver extends BroadcastReceiver {
         if (intent != null && Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) {
             MainActivity.rescheduleSavedSchedules(context);
             MainActivity.scheduleDailyPost(context);
+            MainActivity.rescheduleConfiguredDailyPost(context, "wazkr_morning_post", "wazkr_morning_adhkar");
+            MainActivity.rescheduleConfiguredDailyPost(context, "wazkr_prayer_post", "wazkr_prayer_times");
             return;
         }
         if (intent == null) return;
