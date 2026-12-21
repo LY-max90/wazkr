@@ -83,8 +83,8 @@ public class MainActivity extends Activity {
                     view.post(() -> view.loadUrl(HOME));
                     return;
                 }
-                if (isTrusted(url)) view.addJavascriptInterface(new AppBridge(), "AndroidWazkr");
-                else view.removeJavascriptInterface("AndroidWazkr");
+                // AndroidWazkr is registered before the first load. Do not add/remove it
+                // from onPageStarted: interface changes take effect only on a later load.
                 super.onPageStarted(view, url, icon);
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
