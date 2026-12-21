@@ -8,8 +8,8 @@ android {
         applicationId = "ly.max90.wazkr.next"
         minSdk = 23
         targetSdk = 35
-        versionCode = 35
-        versionName = "1.5.2"
+        versionCode = 36
+        versionName = "1.5.3"
     }
 
     signingConfigs {
