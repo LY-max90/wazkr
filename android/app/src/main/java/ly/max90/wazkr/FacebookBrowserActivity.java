@@ -193,7 +193,7 @@ public class FacebookBrowserActivity extends Activity {
             + "if(trigger)trigger.click();return 'OPENING';}"
             + "editor.focus();"
             + "if(editor.tagName==='TEXTAREA'||editor.tagName==='INPUT'){var proto=editor.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;var setter=Object.getOwnPropertyDescriptor(proto,'value').set;setter.call(editor,text);}"
-            + "else{var range=document.createRange();range.selectNodeContents(editor);var selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);document.execCommand('delete',false,null);range=document.createRange();range.selectNodeContents(editor);range.collapse(true);selection.removeAllRanges();selection.addRange(range);document.execCommand('insertText',false,text);}"
+            + "else{var range=document.createRange();range.selectNodeContents(editor);var selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);document.execCommand('delete',false,null);range=document.createRange();range.selectNodeContents(editor);range.collapse(true);selection.removeAllRanges();selection.addRange(range);var lines=text.replace(/\\r\\n?/g,'\\n').split('\\n');for(var i=0;i<lines.length;i++){if(lines[i].length)document.execCommand('insertText',false,lines[i]);if(i<lines.length-1)document.execCommand('insertLineBreak',false,null);}}"
             + "editor.dispatchEvent(new Event('change',{bubbles:true}));return 'READY';"
             + "})()";
         browser.evaluateJavascript(js, value -> {
