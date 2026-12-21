@@ -230,8 +230,7 @@ public class FacebookBrowserActivity extends Activity {
             + "})()";
         browser.evaluateJavascript(js, value -> {
             if ("true".equals(value)) {
-                getSharedPreferences("wazkr_auto", MODE_PRIVATE).edit().putBoolean("armed", false).apply();
-                status.setText("زر «نشر» جاهز. خدمة تسهيل الاستخدام تتولى النقر الفعلي؛ لن نعتبر ظهور الزر دليلاً على نشر المنشور.");
+                status.setText("زر «نشر» ظاهر. تنتظر خدمة تسهيل الاستخدام استقراره ثم تحاول النقر والتحقق من تأكيد فيسبوك.");
             } else {
                 handler.postDelayed(() -> pollFacebookPublishButton(attempt + 1), 600);
             }
