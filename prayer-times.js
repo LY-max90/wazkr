@@ -67,6 +67,16 @@
     const status=$('wzMorningPostStatus');if(status)status.textContent='مفعّلة يومياً الساعة '+time+'. يتغير الذكر تلقائياً.';
     return true;
   }
+  function syncEveningPostConfig(){
+    if(!window.AndroidWazkr||typeof AndroidWazkr.configureEveningPost!=='function')return false;
+    const adhkar=eveningContent();
+    if(!adhkar.length){alert('لا توجد أذكار مسائية في المكتبة حالياً.');return false;}
+    const time=$('wzEveningPostTime')?.value||localStorage.getItem('wazkr_evening_post_time')||'18:00';
+    AndroidWazkr.configureEveningPost(JSON.stringify({adhkar}),time);
+    try{localStorage.setItem('wazkr_evening_post_time',time)}catch(e){}
+    const status=$('wzEveningPostStatus');if(status)status.textContent='مفعّلة يومياً الساعة '+time+'. يتغير الذكر تلقائياً.';
+    return true;
+  }
   function syncPrayerPostConfig(){
     if(!selectedCity||!prayerData||!window.AndroidWazkr||typeof AndroidWazkr.configurePrayerPost!=='function')return false;
     const days=prayerDays();if(!days.length)return false;
