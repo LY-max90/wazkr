@@ -104,8 +104,7 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(webView, new FrameLayout.LayoutParams(-1, -1));
-        if (state == null) webView.loadUrl(HOME);
-        else webView.restoreState(state);
+        webView.loadUrl(HOME);
         UpdateChecker.check(this);
     }
 
