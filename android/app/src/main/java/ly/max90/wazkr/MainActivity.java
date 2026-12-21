@@ -199,6 +199,19 @@ public class MainActivity extends Activity {
                 }
             });
         }
+
+        @JavascriptInterface public void configureMorningPost(String config, String time) {
+            saveConfiguredDailyPost(MainActivity.this, "wazkr_morning_post", "wazkr_morning_adhkar", config, time);
+        }
+        @JavascriptInterface public void configurePrayerPost(String config, String time) {
+            saveConfiguredDailyPost(MainActivity.this, "wazkr_prayer_post", "wazkr_prayer_times", config, time);
+        }
+        @JavascriptInterface public void cancelMorningPost() {
+            cancelConfiguredDailyPost(MainActivity.this, "wazkr_morning_post", "wazkr_morning_adhkar");
+        }
+        @JavascriptInterface public void cancelPrayerPost() {
+            cancelConfiguredDailyPost(MainActivity.this, "wazkr_prayer_post", "wazkr_prayer_times");
+        }
         @JavascriptInterface public void configureDailyPost(String config) {
             if (config == null || config.trim().isEmpty()) return;
             try {
@@ -269,6 +282,87 @@ public class MainActivity extends Activity {
     }
 
     private static final String DAILY_POST_ID = "wazkr_daily_8am";
+
+
+    private static void saveConfiguredDailyPost(Context context, String prefsName, String id, String config, String time) {
+        if (config == null || config.trim().isEmpty() || time == null || !time.matches("[0-9]{2}:[0-9]{2}")) return;
+        try {
+            JSONObject parsed = new JSONObject(config);
+            if (prefsName.equals("wazkr_morning_post")) {
+                if (parsed.optJSONArray("adhkar") == null || parsed.optJSONArray("adhkar").length() == 0) return;
+            } else if (parsed.optJSONArray("days") == null || parsed.optJSONArray("days").length() == 0) return;
+            context.getSharedPreferences(prefsName, Context.MODE_PRIVATE).edit().putString("config", config).putString("time", time).putBoolean("enabled", true).apply();
+            scheduleConfiguredDailyPost(context, prefsName, id);
+        } catch (Exception ignored) { }
+    }
+
+    private static void scheduleConfiguredDailyPost(Context context, String prefsName, String id) {
+        android.content.SharedPreferences prefs = context.getSharedPreferences(prefsName, Context.MODE_PRIVATE);
+        if (!prefs.getBoolean("enabled", false)) return;
+        Intent intent = new Intent(context, AlarmReceiver.class);
+        intent.putExtra("schedule_id", id);
+        PendingIntent pending = PendingIntent.getBroadcast(context, id.hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (alarms == null) return;
+        long at;
+        try { at = nextTriggerMillis(prefs.getString("time", "08:00"), "كل يوم"); } catch (Exception e) { return; }
+        if (Build.VERSION.SDK_INT >= 31 && alarms.canScheduleExactAlarms()) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending);
+        else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending);
+    }
+
+    public static void rescheduleConfiguredDailyPost(Context context, String prefsName, String id) {
+        scheduleConfiguredDailyPost(context, prefsName, id);
+    }
+
+    private static void cancelConfiguredDailyPost(Context context, String prefsName, String id) {
+        Intent intent = new Intent(context, AlarmReceiver.class);
+        PendingIntent pending = PendingIntent.getBroadcast(context, id.hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (alarms != null) alarms.cancel(pending);
+        context.getSharedPreferences(prefsName, Context.MODE_PRIVATE).edit().putBoolean("enabled", false).apply();
+    }
+
+    public static String buildMorningPost(Context context) {
+        try {
+            JSONObject config = new JSONObject(context.getSharedPreferences("wazkr_morning_post", Context.MODE_PRIVATE).getString("config", "{}"));
+            org.json.JSONArray list = config.optJSONArray("adhkar");
+            if (list == null || list.length() == 0) return "";
+            long day = Math.floorDiv(System.currentTimeMillis() + 7200000L, 86400000L);
+            JSONObject item = list.optJSONObject((int)Math.floorMod(day, list.length()));
+            if (item == null) return "";
+            return "وَذَكِّرْ | ذكر الصباح\n\n" + item.optString("text", "") +
+                (item.optString("source", "").isEmpty() ? "" : "\nالمصدر: " + item.optString("source"));
+        } catch (Exception e) { return ""; }
+    }
+
+    public static String buildPrayerTimesPost(Context context) {
+        try {
+            JSONObject config = new JSONObject(context.getSharedPreferences("wazkr_prayer_post", Context.MODE_PRIVATE).getString("config", "{}"));
+            java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US);
+            fmt.setTimeZone(java.util.TimeZone.getTimeZone("Africa/Tripoli"));
+            String today = fmt.format(new java.util.Date());
+            org.json.JSONArray days = config.optJSONArray("days");
+            JSONObject day = null;
+            if (days != null) for (int i = 0; i < days.length(); i++) {
+                JSONObject candidate = days.optJSONObject(i);
+                if (candidate != null && today.equals(candidate.optString("date"))) { day = candidate; break; }
+            }
+            if (day == null) return "";
+            JSONObject times = day.optJSONObject("times");
+            if (times == null) return "";
+            StringBuilder out = new StringBuilder("وَذَكِّرْ | مواقيت الصلاة\n");
+            out.append("التاريخ: ").append(day.optString("gregorian", today)).append("\n");
+            out.append("التاريخ الهجري: ").append(day.optString("hijri", "غير متاح")).append("\n\n");
+            out.append("مواقيت الصلاة في ").append(config.optString("city", "المدينة المحددة")).append(":\n");
+            out.append("الفجر: ").append(formatPrayerTime(times.optString("fajr", "—"))).append("\n");
+            out.append("الشروق: ").append(formatPrayerTime(times.optString("sunrise", "—"))).append("\n");
+            out.append("الظهر: ").append(formatPrayerTime(times.optString("dhuhr", "—"))).append("\n");
+            out.append("العصر: ").append(formatPrayerTime(times.optString("asr", "—"))).append("\n");
+            out.append("المغرب: ").append(formatPrayerTime(times.optString("maghrib", "—"))).append("\n");
+            out.append("العشاء: ").append(formatPrayerTime(times.optString("isha", "—")));
+            return out.toString();
+        } catch (Exception e) { return ""; }
+    }
 
     public static void scheduleDailyPost(Context context) {
         if (!context.getSharedPreferences("wazkr_daily_post", Context.MODE_PRIVATE).getBoolean("enabled", false)) return;
