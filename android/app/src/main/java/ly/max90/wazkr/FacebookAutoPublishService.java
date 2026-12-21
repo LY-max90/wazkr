@@ -162,11 +162,8 @@ public class FacebookAutoPublishService extends AccessibilityService {
         getSharedPreferences("wazkr_auto", MODE_PRIVATE)
                 .edit().putBoolean("armed", false).apply();
         Toast.makeText(this,
-                "نُفذت محاولة النقر على زر «نشر». تحقّق من ظهور المنشور في صفحتك.",
+                "أُرسل أمر النقر إلى زر «نشر». لم يتأكد التطبيق بعد من قبول فيسبوك للمنشور؛ تحقق من الشاشة قبل المغادرة.",
                 Toast.LENGTH_LONG).show();
-        Intent completed = new Intent(FacebookBrowserActivity.ACTION_FACEBOOK_POST_CLICKED);
-        completed.setPackage(getPackageName());
-        sendBroadcast(completed);
     }
 
     private String normalize(CharSequence value) {
