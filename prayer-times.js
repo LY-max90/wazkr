@@ -41,6 +41,11 @@
     return items.filter(x=>x.cat==='أذكار الصباح'&&x.text)
       .map(x=>({text:x.text,source:x.source||''}));
   }
+  function eveningContent(){
+    const items=(typeof seed!=='undefined'&&Array.isArray(seed))?seed:[];
+    return items.filter(x=>x.cat==='أذكار المساء'&&x.text)
+      .map(x=>({text:x.text,source:x.source||''}));
+  }
   function prayerDays(){
     const now=libyaDate(),days=[];
     for(let i=0;i<370;i++){
