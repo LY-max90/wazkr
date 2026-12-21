@@ -20,6 +20,9 @@ import java.util.Locale;
 public class FacebookAutoPublishService extends AccessibilityService {
     private boolean handled = false;
     private boolean gesturePending = false;
+    private boolean awaitingClickCheck = false;
+    private boolean gestureFallbackUsed = false;
+    private long clickSentAt = 0;
     private long lastAttempt = 0;
     private long armedAt = 0;
     private int attempts = 0;
@@ -48,6 +51,17 @@ public class FacebookAutoPublishService extends AccessibilityService {
         if (handled || gesturePending) return;
 
         long now = System.currentTimeMillis();
+        if (awaitingClickCheck) {
+            if (now - clickSentAt < 2200) return;
+            AccessibilityNodeInfo stillVisible = findPublishButtonAcrossWindows();
+            if (stillVisible != null && !gestureFallbackUsed) {
+                gestureFallbackUsed = true;
+                tapNodeByGesture(stillVisible);
+                return;
+            }
+            finishAttempt();
+            return;
+        }
         if (armedAt == 0) armedAt = now;
         // انتظر حتى يستقر محرر فيسبوك ويظهر زر النشر.
         if (now - armedAt < 1500 || now - lastAttempt < 700) return;
@@ -61,7 +75,9 @@ public class FacebookAutoPublishService extends AccessibilityService {
         // جرّب إجراء Accessibility أولاً.
         if (target.isClickable() && target.isEnabled()
                 && target.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
-            finishAttempt();
+            // قبول ACTION_CLICK يعني أن النظام أرسل النقرة فقط؛ انتظر ثم افحص استجابة واجهة فيسبوك.
+            awaitingClickCheck = true;
+            clickSentAt = System.currentTimeMillis();
             return;
         }
 
@@ -143,7 +159,9 @@ public class FacebookAutoPublishService extends AccessibilityService {
                 new GestureResultCallback() {
                     @Override public void onCompleted(GestureDescription gesture) {
                         gesturePending = false;
-                        finishAttempt();
+                        // لا نعتبر اكتمال الإيماءة دليلاً على نشر المنشور.
+                        awaitingClickCheck = true;
+                        clickSentAt = System.currentTimeMillis();
                     }
 
                     @Override public void onCancelled(GestureDescription gesture) {
@@ -157,7 +175,10 @@ public class FacebookAutoPublishService extends AccessibilityService {
 
     private void finishAttempt() {
         handled = true;
+        awaitingClickCheck = false;
+        gesturePending = false;
         armedAt = 0;
+        clickSentAt = 0;
         attempts = 0;
         getSharedPreferences("wazkr_auto", MODE_PRIVATE)
                 .edit().putBoolean("armed", false).apply();
@@ -195,6 +216,9 @@ public class FacebookAutoPublishService extends AccessibilityService {
         lastAttempt = 0;
         armedAt = 0;
         attempts = 0;
+        awaitingClickCheck = false;
+        gestureFallbackUsed = false;
+        clickSentAt = 0;
         handler.removeCallbacks(scanLoop);
         handler.post(scanLoop);
     }
