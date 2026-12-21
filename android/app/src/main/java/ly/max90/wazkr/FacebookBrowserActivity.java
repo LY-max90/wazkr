@@ -202,7 +202,8 @@ public class FacebookBrowserActivity extends Activity {
                 String postFingerprint = createPostFingerprint(pendingPost);
                 getSharedPreferences("wazkr_auto", MODE_PRIVATE).edit()
                         .putString("publish_fingerprint", postFingerprint)
-                        .putBoolean("armed", true)
+                        // النقر سيتم من داخل WebView؛ لا نشغّل مسار Accessibility بالتوازي حتى لا يتكرر النشر.
+                        .putBoolean("armed", false)
                         .apply();
                 status.setText("تم إدراج النص. أحاول العثور على زر «نشر» داخل صفحة فيسبوك...");
                 pendingPost = "";
@@ -244,12 +245,13 @@ public class FacebookBrowserActivity extends Activity {
             + "var all=Array.from(document.querySelectorAll('button,[role=button],input[type=submit]'));"
             + "var candidates=all.filter(function(e){var t=label(e);return visible(e)&&!e.disabled&&(/^(نشر|post|publish)$/.test(t)||/^(نشر|post|publish)\\s/.test(t)||/^(مشاركة الآن|share now)$/.test(t));});"
             + "if(!candidates.length)return false;"
-            + "var e=candidates.find(function(x){return x.getAttribute('aria-disabled')!=='true';})||candidates[0];"
-            + "return true;"
+            + "var e=candidates.find(function(x){return x.getAttribute('aria-disabled')!=='true';});"
+            + "if(!e)return false;"
+            + "e.click();return true;"
             + "})()";
         browser.evaluateJavascript(js, value -> {
             if ("true".equals(value)) {
-                status.setText("زر «نشر» ظاهر. تنتظر خدمة تسهيل الاستخدام استقراره ثم تحاول النقر والتحقق من تأكيد فيسبوك.");
+                status.setText("تم تنفيذ نقرة على زر «نشر» داخل فيسبوك. ننتظر استجابة الصفحة؛ تحقق من ظهور المنشور.");
             } else {
                 handler.postDelayed(() -> pollFacebookPublishButton(attempt + 1), 600);
             }
