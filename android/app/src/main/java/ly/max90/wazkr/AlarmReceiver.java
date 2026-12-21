@@ -35,6 +35,16 @@ public class AlarmReceiver extends BroadcastReceiver {
                 String title = morning ? "ذكر الصباح من وَذَكِّرْ"
                     : (evening ? "ذكر المساء من وَذَكِّرْ" : "مواقيت الصلاة من وَذَكِّرْ");
                 showNotification(context, id, text, title);
+                // Keep the CPU/display awake briefly while Android attempts to open the publisher.
+                try {
+                    PowerManager power = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+                    if (power != null) {
+                        PowerManager.WakeLock wakeLock = power.newWakeLock(
+                            PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP,
+                            "wazkr:DailyPostWakeLock");
+                        wakeLock.acquire(35_000L);
+                    }
+                } catch (Exception ignored) { }
                 try {
                     Intent open = new Intent(context, FacebookBrowserActivity.class);
                     open.putExtra("wazkr_post_text", text);
