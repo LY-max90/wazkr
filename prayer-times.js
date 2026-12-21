@@ -95,6 +95,15 @@
     try{localStorage.removeItem('wazkr_morning_post_enabled')}catch(e){}
     const status=$('wzMorningPostStatus');if(status)status.textContent='جدولة أذكار الصباح متوقفة.';
   };
+  window.wzEnableEveningPost=function(){
+    if(!window.AndroidWazkr||typeof AndroidWazkr.configureEveningPost!=='function'){alert('تفعيل الجدولة يحتاج إلى تطبيق أندرويد المحدّث.');return;}
+    if(syncEveningPostConfig())try{localStorage.setItem('wazkr_evening_post_enabled','1')}catch(e){}
+  };
+  window.wzDisableEveningPost=function(){
+    if(window.AndroidWazkr&&typeof AndroidWazkr.cancelEveningPost==='function')AndroidWazkr.cancelEveningPost();
+    try{localStorage.removeItem('wazkr_evening_post_enabled')}catch(e){}
+    const status=$('wzEveningPostStatus');if(status)status.textContent='جدولة أذكار المساء متوقفة.';
+  };
   window.wzEnablePrayerPost=function(){
     if(!window.AndroidWazkr||typeof AndroidWazkr.configurePrayerPost!=='function'){alert('تفعيل الجدولة يحتاج إلى تطبيق أندرويد المثبّت.');return;}
     if(!prayerData||!selectedCity){alert('انتظر حتى تكتمل مواقيت الصلاة ثم أعد المحاولة.');return;}
