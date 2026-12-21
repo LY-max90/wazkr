@@ -2,8 +2,6 @@ package ly.max90.wazkr;
 
 import android.app.Activity;
 import android.content.Intent;
-import android.content.BroadcastReceiver;
-import android.content.IntentFilter;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Build;
@@ -37,21 +35,7 @@ public class FacebookBrowserActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private static final String START = "https://m.facebook.com/";
     public static final String ACTION_FACEBOOK_POST_CLICKED = "ly.max90.wazkr.FACEBOOK_POST_CLICKED";
-    private boolean autoCloseAfterPublish = false;
-    private boolean publishReceiverRegistered = false;
-    private final BroadcastReceiver publishReceiver = new BroadcastReceiver() {
-        @Override public void onReceive(android.content.Context context, Intent intent) {
-            if (autoCloseAfterPublish) closeAfterPublish();
-        }
-    };
-
-    private void closeAfterPublish() {
-        if (!autoCloseAfterPublish || isFinishing()) return;
-        status.setText("أكدت واجهة فيسبوك ظهور رسالة نجاح النشر. جارٍ العودة إلى وَذَكِّرْ...");
-        handler.postDelayed(() -> {
-            if (!isFinishing()) finish();
-        }, 4500);
-    }
+    private boolean domPublishClickSent = false;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -164,12 +148,6 @@ public class FacebookBrowserActivity extends Activity {
         backToApp.setOnClickListener(v -> finish());
         root.addView(backToApp, new LinearLayout.LayoutParams(-1, -2));
         setContentView(root);
-
-        autoCloseAfterPublish = getIntent().getBooleanExtra("wazkr_auto_start", false);
-        IntentFilter publishFilter = new IntentFilter(ACTION_FACEBOOK_POST_CLICKED);
-        if (Build.VERSION.SDK_INT >= 33) registerReceiver(publishReceiver, publishFilter, RECEIVER_NOT_EXPORTED);
-        else registerReceiver(publishReceiver, publishFilter);
-        publishReceiverRegistered = true;
 
         pendingPost = getIntent().getStringExtra("wazkr_post_text");
         if (pendingPost == null) pendingPost = "";
@@ -296,7 +274,44 @@ public class FacebookBrowserActivity extends Activity {
             + " newlinePreserved=" + postText.contains("\n") + " accessibilityEnabled=" + serviceEnabled);
         status.setText(serviceEnabled
             ? "تم إدراج النص والتحقق منه مع الحفاظ على الأسطر. خدمة الوصول ستساعد في النقر على «نشر»."
-            : "تم إدراج النص والتحقق منه مع الحفاظ على الأسطر. اضغط «نشر» يدوياً؛ خدمة الوصول غير مفعّلة.");
+            : "تم إدراج النص والتحقق منه مع الحفاظ على الأسطر. سأجرب ضغطة برمجية واحدة على «نشر»؛ تحقق يدوياً من النتيجة.");
+        if (!serviceEnabled) handler.postDelayed(() -> tryDomPublishOnce(0), 700);
+    }
+
+    // One DOM click fallback only when the Accessibility service is disabled.
+    // Polling only waits for the button; the actual click is sent at most once.
+    private void tryDomPublishOnce(int poll) {
+        if (browser == null || isFinishing() || domPublishClickSent) return;
+        if (isFacebookAccessibilityEnabled()) {
+            status.setText("تم تفعيل خدمة الوصول؛ أوقفت محاولة الضغط البرمجية.");
+            return;
+        }
+        if (poll >= 25) {
+            status.setText("لم يظهر زر «نشر» القابل للضغط. لم تُرسل أي ضغطة؛ راجع المنشور يدوياً.");
+            android.util.Log.w("WazkrFacebook", "DOM_PUBLISH_NOT_FOUND polls=" + poll);
+            return;
+        }
+        String js = "(function(){"
+            + "function visible(e){var r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none';}"
+            + "function label(e){return ((e.innerText||e.textContent||'')+' '+(e.getAttribute('aria-label')||'')+' '+(e.getAttribute('title')||'')+' '+(e.getAttribute('data-testid')||'')).replace(/\\s+/g,' ').trim().toLowerCase();}"
+            + "var all=Array.from(document.querySelectorAll('button,[role=button],input[type=submit]'));"
+            + "var candidates=all.filter(function(e){var t=label(e);return visible(e)&&!e.disabled&&(/^(نشر|post|publish)$/.test(t)||/^(نشر|post|publish)\\s/.test(t)||/^(مشاركة الآن|share now)$/.test(t));});"
+            + "if(!candidates.length)return 'NOT_FOUND';"
+            + "var e=candidates.find(function(x){return x.getAttribute('aria-disabled')!=='true';})||candidates[0];"
+            + "if(e.getAttribute('aria-disabled')==='true')return 'NOT_FOUND';"
+            + "e.click();return 'CLICK_SENT';"
+            + "})()";
+        browser.evaluateJavascript(js, value -> {
+            String result = value == null ? "" : value.replace("\\"", "");
+            if ("CLICK_SENT".equals(result)) {
+                domPublishClickSent = true;
+                getSharedPreferences("wazkr_auto", MODE_PRIVATE).edit().putBoolean("armed", false).apply();
+                status.setText("أرسل المتصفح ضغطة واحدة إلى زر «نشر». هذا ليس تأكيداً للنشر؛ تحقق من ظهور المنشور في صفحتك.");
+                android.util.Log.i("WazkrFacebook", "DOM_PUBLISH_SINGLE_CLICK_SENT; success_not_assumed");
+            } else if (!domPublishClickSent) {
+                handler.postDelayed(() -> tryDomPublishOnce(poll + 1), 600);
+            }
+        });
     }
 
     private String createPostFingerprint(String value) {
@@ -363,10 +378,6 @@ public class FacebookBrowserActivity extends Activity {
 
     @Override protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
-        if (publishReceiverRegistered) {
-            try { unregisterReceiver(publishReceiver); } catch (Exception ignored) { }
-            publishReceiverRegistered = false;
-        }
         if (browser != null) browser.destroy();
         super.onDestroy();
     }
