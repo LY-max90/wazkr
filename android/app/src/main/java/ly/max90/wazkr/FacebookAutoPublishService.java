@@ -71,7 +71,7 @@ public class FacebookAutoPublishService extends AccessibilityService {
 
     private void scanAndClick() {
         SharedPreferences prefs = getSharedPreferences("wazkr_auto", MODE_PRIVATE);
-        if (!prefs.getBoolean("armed", false)) {
+        if (!prefs.getBoolean("armed", false) || !prefs.getBoolean("prepared_post_ready", false)) {
             handled = false;
             gesturePending = false;
             awaitingClickCheck = false;
@@ -85,42 +85,32 @@ public class FacebookAutoPublishService extends AccessibilityService {
             activeWindowPackage = "";
             return;
         }
-        if (handled || gesturePending || pasteVerificationPending) return;
-
-        if (prefs.getBoolean("paste_pending", false)
-                && !prefs.getBoolean("paste_verified", false)) {
-            if (prefs.getBoolean("paste_attempted", false)) {
-                stopPaste("A previous paste attempt exists but was not verified; refusing to paste again.");
-                return;
-            }
-            attemptAccessibilityPaste(prefs);
-            return;
-        }
-
-        if (!prefs.getBoolean("paste_verified", false)) {
-            Log.w("WazkrFacebook", "STOP: publish is armed but paste has not been verified.");
-            stopPaste("Paste was not verified; publishing is blocked.");
-            return;
-        }
-
+        if (handled || gesturePending) return;
         long now = System.currentTimeMillis();
         if (awaitingClickCheck) {
             if (now - clickSentAt < 3000) return;
             finishAttempt(hasExplicitPublishSuccessAcrossWindows());
             return;
         }
-
         if (armedAt == 0) armedAt = now;
         if (now - armedAt < 1200 || now - lastAttempt < 800) return;
         lastAttempt = now;
         attempts++;
 
-        int expectedWindowId = prefs.getInt("paste_window_id", -1);
-        String expectedPackage = prefs.getString("paste_window_package", "");
-        AccessibilityNodeInfo root = findRootForWindow(expectedWindowId);
+        List<WindowRoot> roots = collectWindowRoots();
+        AccessibilityNodeInfo root = null;
+        int windowId = -1;
+        String pkg = "";
+        for (WindowRoot item : roots) {
+            if (getPackageName().equals(item.packageName)) {
+                root = item.root;
+                windowId = item.windowId;
+                pkg = item.packageName;
+                if (root != null) break;
+            }
+        }
         if (root == null) {
-            Log.i("WazkrFacebook", "PUBLISH_WAIT windowId=" + expectedWindowId
-                    + " package=" + expectedPackage + " rootFound=false attempt=" + attempts);
+            Log.i("WazkrFacebook", "PUBLISH_WAIT appWebViewRoot=false attempt=" + attempts);
             if (attempts >= 15 || now - armedAt >= 12000) finishAttempt(false);
             return;
         }
@@ -128,33 +118,30 @@ public class FacebookAutoPublishService extends AccessibilityService {
         int[] inspected = new int[]{0};
         StringBuilder candidates = new StringBuilder();
         AccessibilityNodeInfo target = findPublishNode(root, inspected, candidates);
-        Log.i("WazkrFacebook", "PUBLISH_SCAN package=" + packageName(root)
-                + " windowId=" + expectedWindowId + " nodes=" + inspected[0]
-                + " candidates=[" + candidates + "] target=" + describeNode(target));
-
+        Log.i("WazkrFacebook", "PUBLISH_SCAN package=" + pkg + " windowId=" + windowId
+                + " nodes=" + inspected[0] + " candidates=[" + candidates
+                + "] target=" + describeNode(target));
         if (target == null || !target.isVisibleToUser() || !target.isEnabled()) {
             if (attempts >= 15 || now - armedAt >= 12000) finishAttempt(false);
             return;
         }
-
         Rect bounds = new Rect();
         target.getBoundsInScreen(bounds);
         if (bounds.isEmpty() || bounds.width() < 12 || bounds.height() < 12) {
             if (attempts >= 15 || now - armedAt >= 12000) finishAttempt(false);
             return;
         }
-
         boolean clickResult = target.performAction(AccessibilityNodeInfo.ACTION_CLICK);
-        Log.i("WazkrFacebook", "PUBLISH_CLICK package=" + packageName(root)
-                + " actionClick=" + clickResult + " clickable=" + target.isClickable()
-                + " enabled=" + target.isEnabled() + " visible=" + target.isVisibleToUser()
-                + " bounds=" + bounds.toShortString());
+        Log.i("WazkrFacebook", "PUBLISH_CLICK package=" + pkg + " actionClick=" + clickResult
+                + " clickable=" + target.isClickable() + " enabled=" + target.isEnabled()
+                + " visible=" + target.isVisibleToUser() + " bounds=" + bounds.toShortString());
         if (clickResult) {
+            activeWindowId = windowId;
+            activeWindowPackage = pkg;
             awaitingClickCheck = true;
             clickSentAt = System.currentTimeMillis();
             return;
         }
-
         if (!gestureFallbackUsed) {
             gestureFallbackUsed = true;
             tapNodeByGesture(target);
