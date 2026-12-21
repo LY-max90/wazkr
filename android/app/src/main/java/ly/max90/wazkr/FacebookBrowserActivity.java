@@ -302,7 +302,7 @@ public class FacebookBrowserActivity extends Activity {
             + "e.click();return 'CLICK_SENT';"
             + "})()";
         browser.evaluateJavascript(js, value -> {
-            String result = value == null ? "" : value.replace("\\"", "");
+            String result = value == null ? "" : value.replace("\"", "");
             if ("CLICK_SENT".equals(result)) {
                 domPublishClickSent = true;
                 getSharedPreferences("wazkr_auto", MODE_PRIVATE).edit().putBoolean("armed", false).apply();
