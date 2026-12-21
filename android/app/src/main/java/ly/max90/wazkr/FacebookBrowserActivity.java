@@ -24,6 +24,9 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+
 public class FacebookBrowserActivity extends Activity {
     private WebView browser;
     private EditText address;
@@ -196,7 +199,11 @@ public class FacebookBrowserActivity extends Activity {
             + "})()";
         browser.evaluateJavascript(js, value -> {
             if ("READY".equals(value) || "\"READY\"".equals(value)) {
-                getSharedPreferences("wazkr_auto", MODE_PRIVATE).edit().putBoolean("armed", true).apply();
+                String postFingerprint = createPostFingerprint(pendingPost);
+                getSharedPreferences("wazkr_auto", MODE_PRIVATE).edit()
+                        .putString("publish_fingerprint", postFingerprint)
+                        .putBoolean("armed", true)
+                        .apply();
                 status.setText("تم إدراج النص. أحاول العثور على زر «نشر» داخل صفحة فيسبوك...");
                 pendingPost = "";
                 inserting = false;
@@ -211,6 +218,18 @@ public class FacebookBrowserActivity extends Activity {
                 inserting = false;
             }
         });
+    }
+
+    private String createPostFingerprint(String value) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(value.getBytes(StandardCharsets.UTF_8));
+            StringBuilder result = new StringBuilder(digest.length * 2);
+            for (byte item : digest) result.append(String.format(java.util.Locale.ROOT, "%02x", item & 0xff));
+            return result.toString();
+        } catch (Exception ignored) {
+            return Integer.toHexString(value.hashCode()) + ":" + value.length();
+        }
     }
 
     private void pollFacebookPublishButton(int attempt) {
