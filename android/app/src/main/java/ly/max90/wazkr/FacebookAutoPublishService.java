@@ -26,10 +26,6 @@ public class FacebookAutoPublishService extends AccessibilityService {
     private long lastAttempt = 0;
     private long armedAt = 0;
     private int attempts = 0;
-    private String stableCandidate = "";
-    private int stableCandidateCount = 0;
-    private boolean sessionChecked = false;
-    private String sessionFingerprint = "";
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     private final Runnable scanLoop = new Runnable() {
@@ -54,124 +50,60 @@ public class FacebookAutoPublishService extends AccessibilityService {
             clickSentAt = 0;
             lastAttempt = 0;
             attempts = 0;
-            stableCandidate = "";
-            stableCandidateCount = 0;
-            sessionChecked = false;
-            sessionFingerprint = "";
             return;
         }
         if (handled || gesturePending) return;
 
         long now = System.currentTimeMillis();
-        if (!sessionChecked) {
-            sessionChecked = true;
-            sessionFingerprint = prefs.getString("publish_fingerprint", "");
-            String previousFingerprint = prefs.getString("last_publish_attempt_fingerprint", "");
-            long previousAttemptAt = prefs.getLong("last_publish_attempt_at", 0);
-            if (!sessionFingerprint.isEmpty()
-                    && sessionFingerprint.equals(previousFingerprint)
-                    && now - previousAttemptAt < 180000) {
-                handled = true;
-                prefs.edit().putBoolean("armed", false).apply();
-                Toast.makeText(this,
-                        "تم منع محاولة مكررة لنفس المنشور خلال فترة الحماية. تحقق من فيسبوك قبل إعادة المحاولة.",
-                        Toast.LENGTH_LONG).show();
-                return;
-            }
-        }
         if (awaitingClickCheck) {
-            if (hasPublishSuccessConfirmationAcrossWindows()) {
+            if (now - clickSentAt < 2200) return;
+
+            AccessibilityNodeInfo remainingButton = findPublishButtonAcrossWindows();
+            if (remainingButton == null) {
                 finishAttempt(true);
-                return;
+            } else {
+                // لا نكرر النقر: قد يكون فيسبوك قبل الطلب ولم يحدّث الشجرة بعد.
+                finishAttempt(false);
             }
-            // لا نكرر النقر بعد إرسال الأمر؛ ننتظر تأكيداً صريحاً أو ننهي بنتيجة غير مؤكدة.
-            if (now - clickSentAt >= 12000) finishAttempt(false);
             return;
         }
 
         if (armedAt == 0) armedAt = now;
-        if (now - armedAt >= 10000) {
-            finishAttempt(false);
-            return;
-        }
-        if (now - lastAttempt < 800) return;
+        if (now - armedAt < 1500 || now - lastAttempt < 800) return;
 
         lastAttempt = now;
         attempts++;
         AccessibilityNodeInfo target = findPublishButtonAcrossWindows();
-        if (target == null || !target.isVisibleToUser() || !target.isEnabled()) {
-            stableCandidate = "";
-            stableCandidateCount = 0;
-            if (attempts >= 12) finishAttempt(false);
+
+        // انتظر تحميل زر النشر وتفعيله، بحد أقصى يقارب 8 ثوانٍ.
+        if (target == null || !target.isVisibleToUser()
+                || !target.isEnabled() || !target.isClickable()) {
+            if (attempts >= 10 || now - armedAt >= 10000) {
+                finishAttempt(false);
+            }
             return;
         }
 
         Rect bounds = new Rect();
         target.getBoundsInScreen(bounds);
-        if (!isOnScreen(bounds)) {
-            stableCandidate = "";
-            stableCandidateCount = 0;
-            if (attempts >= 12) finishAttempt(false);
+        if (bounds.isEmpty() || bounds.width() < 12 || bounds.height() < 12) {
+            if (attempts >= 10 || now - armedAt >= 10000) finishAttempt(false);
             return;
         }
 
-        String signature = buildCandidateSignature(target, bounds);
-        if (signature.equals(stableCandidate)) {
-            stableCandidateCount++;
-        } else {
-            stableCandidate = signature;
-            stableCandidateCount = 1;
-        }
-
-        // لا نضغط حتى يبقى نفس الزر ظاهراً وثابتاً في فحصين متتاليين.
-        if (stableCandidateCount < 2) return;
-
-        rememberPublishAttempt(prefs);
-        boolean clickAccepted = target.performAction(AccessibilityNodeInfo.ACTION_CLICK);
-        if (clickAccepted) {
-            beginPublishVerification();
+        // نقرة Accessibility واحدة فقط. إذا رفضها النظام، نستخدم الإيماءة مرة واحدة.
+        if (target.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+            awaitingClickCheck = true;
+            clickSentAt = System.currentTimeMillis();
             return;
         }
 
-        // الإيماءة احتياطية فقط بعد فشل ACTION_CLICK، وعلى هدف ظاهر داخل الشاشة.
         if (!gestureFallbackUsed) {
             gestureFallbackUsed = true;
-            if (!tapNodeByGesture(target)) finishAttempt(false);
+            tapNodeByGesture(target);
         } else {
             finishAttempt(false);
         }
-    }
-
-    private void rememberPublishAttempt(SharedPreferences prefs) {
-        if (sessionFingerprint == null || sessionFingerprint.isEmpty()) return;
-        prefs.edit()
-                .putString("last_publish_attempt_fingerprint", sessionFingerprint)
-                .putLong("last_publish_attempt_at", System.currentTimeMillis())
-                .apply();
-    }
-
-    private String buildCandidateSignature(AccessibilityNodeInfo node, Rect bounds) {
-        String label = normalize(node.getText());
-        if (label.isEmpty()) label = normalize(node.getContentDescription());
-        String id = node.getViewIdResourceName();
-        return node.getWindowId() + "|" + bounds.flattenToString() + "|"
-                + label + "|" + (id == null ? "" : id);
-    }
-
-    private boolean isOnScreen(Rect bounds) {
-        if (bounds == null || bounds.isEmpty()) return false;
-        int width = getResources().getDisplayMetrics().widthPixels;
-        int height = getResources().getDisplayMetrics().heightPixels;
-        Rect visible = new Rect(bounds);
-        return visible.intersect(0, 0, width, height)
-                && visible.width() >= 12 && visible.height() >= 12;
-    }
-
-    private void beginPublishVerification() {
-        awaitingClickCheck = true;
-        clickSentAt = System.currentTimeMillis();
-        stableCandidate = "";
-        stableCandidateCount = 0;
     }
 
     private AccessibilityNodeInfo findPublishButtonAcrossWindows() {
@@ -204,32 +136,20 @@ public class FacebookAutoPublishService extends AccessibilityService {
         String resourceId = node.getViewIdResourceName();
         String id = resourceId == null ? "" : resourceId.toLowerCase(Locale.ROOT);
 
-        // استبعد هذا العنصر كهدف فقط، لكن استمر في فحص أطفاله.
-        boolean excluded = isExcludedLabel(text) || isExcludedLabel(description);
-        boolean publishLabel = !excluded && (isPublishLabel(text) || isPublishLabel(description)
+        if (isExcludedLabel(text) || isExcludedLabel(description)) return null;
+        boolean publishLabel = isPublishLabel(text) || isPublishLabel(description)
                 || id.contains("publish_button") || id.contains("post_button")
-                || id.contains("btn_post"));
+                || id.contains("btn_post");
 
         if (publishLabel && node.isVisibleToUser()) {
             AccessibilityNodeInfo clickable = node;
             for (int depth = 0; clickable != null && depth < 12; depth++) {
-                Rect clickableBounds = new Rect();
-                clickable.getBoundsInScreen(clickableBounds);
-                String parentLabel = normalize(clickable.getText());
-                String parentDescription = normalize(clickable.getContentDescription());
-                if (clickable.isVisibleToUser() && clickable.isEnabled()
-                        && clickable.isClickable()
-                        && !isExcludedLabel(parentLabel)
-                        && !isExcludedLabel(parentDescription)
-                        && isOnScreen(clickableBounds)) {
-                    return clickable;
-                }
+                if (clickable.isClickable()) return clickable;
                 clickable = clickable.getParent();
             }
-
             Rect bounds = new Rect();
             node.getBoundsInScreen(bounds);
-            if (node.isEnabled() && isOnScreen(bounds)) return node;
+            if (!bounds.isEmpty() && bounds.width() > 20 && bounds.height() > 20) return node;
         }
 
         for (int i = 0; i < node.getChildCount(); i++) {
@@ -244,12 +164,7 @@ public class FacebookAutoPublishService extends AccessibilityService {
 
         Rect bounds = new Rect();
         node.getBoundsInScreen(bounds);
-        if (!isOnScreen(bounds)) return false;
-
-        int screenWidth = getResources().getDisplayMetrics().widthPixels;
-        int screenHeight = getResources().getDisplayMetrics().heightPixels;
-        Rect screen = new Rect(0, 0, screenWidth, screenHeight);
-        if (!bounds.intersect(screen)) return false;
+        if (bounds.isEmpty() || bounds.width() < 12 || bounds.height() < 12) return false;
 
         Path path = new Path();
         path.moveTo(bounds.centerX(), bounds.centerY());
@@ -262,13 +177,13 @@ public class FacebookAutoPublishService extends AccessibilityService {
                 new GestureResultCallback() {
                     @Override public void onCompleted(GestureDescription gesture) {
                         gesturePending = false;
-                        // اكتمال الإيماءة لا يعني نجاح النشر؛ ابدأ فترة تحقق مستقلة.
-                        beginPublishVerification();
+                        // لا نعتبر اكتمال الإيماءة دليلاً على نشر المنشور.
+                        awaitingClickCheck = true;
+                        clickSentAt = System.currentTimeMillis();
                     }
 
                     @Override public void onCancelled(GestureDescription gesture) {
                         gesturePending = false;
-                        finishAttempt(false);
                     }
                 }, handler);
 
@@ -276,70 +191,19 @@ public class FacebookAutoPublishService extends AccessibilityService {
         return accepted;
     }
 
-    private boolean hasPublishSuccessConfirmationAcrossWindows() {
-        AccessibilityNodeInfo active = getRootInActiveWindow();
-        if (active != null && containsPublishSuccessConfirmation(active)) return true;
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            List<AccessibilityWindowInfo> windows = getWindows();
-            if (windows != null) {
-                for (AccessibilityWindowInfo window : windows) {
-                    if (window == null) continue;
-                    AccessibilityNodeInfo root = window.getRoot();
-                    if (root != null && containsPublishSuccessConfirmation(root)) return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    private boolean containsPublishSuccessConfirmation(AccessibilityNodeInfo node) {
-        if (node == null) return false;
-        String text = normalize(node.getText());
-        String description = normalize(node.getContentDescription());
-        if (isPublishSuccessText(text) || isPublishSuccessText(description)) return true;
-        for (int i = 0; i < node.getChildCount(); i++) {
-            if (containsPublishSuccessConfirmation(node.getChild(i))) return true;
-        }
-        return false;
-    }
-
-    private boolean isPublishSuccessText(String value) {
-        if (value == null || value.isEmpty() || value.length() > 100) return false;
-        // عبارات تأكيد قصيرة ومحددة فقط؛ لا نطابق نصوص المنشورات العادية داخل الخلاصة.
-        return value.equals("تم نشر منشورك")
-                || value.equals("تم نشر المنشور")
-                || value.equals("تمت مشاركة منشورك")
-                || value.equals("تمت مشاركة المنشور")
-                || value.equals("your post has been published")
-                || value.equals("your post was published")
-                || value.equals("your post has been shared")
-                || value.equals("your post was shared")
-                || value.equals("post shared");
-    }
-
-    private void finishAttempt(boolean confirmed) {
-        if (handled) return;
+    private void finishAttempt(boolean uiChanged) {
         handled = true;
         awaitingClickCheck = false;
         gesturePending = false;
         armedAt = 0;
         clickSentAt = 0;
         attempts = 0;
-        stableCandidate = "";
-        stableCandidateCount = 0;
         getSharedPreferences("wazkr_auto", MODE_PRIVATE)
                 .edit().putBoolean("armed", false).apply();
-
-        if (confirmed) {
-            Toast.makeText(this, "أكدت واجهة فيسبوك اكتمال نشر المنشور.", Toast.LENGTH_LONG).show();
-            // اسمح للمتصفح بإغلاق نفسه فقط بعد ظهور تأكيد صريح من فيسبوك.
-            sendBroadcast(new Intent(FacebookBrowserActivity.ACTION_FACEBOOK_POST_CLICKED));
-        } else {
-            Toast.makeText(this,
-                    "لم يصل تأكيد صريح من فيسبوك على النشر. أوقفنا المحاولة لتجنب التكرار؛ تحقق من المنشور يدوياً.",
-                    Toast.LENGTH_LONG).show();
-        }
+        String message = uiChanged
+                ? "تغيّرت واجهة فيسبوك بعد أمر النشر. تحقق من ظهور المنشور؛ لم يصلنا تأكيد نهائي من فيسبوك."
+                : "لم يتأكد تنفيذ النشر؛ بقي زر «نشر» ظاهراً أو لم يظهر. أوقفنا المحاولة لتجنب تكرار المنشور. تحقق من فيسبوك.";
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
     }
 
     private String normalize(CharSequence value) {
@@ -383,8 +247,6 @@ public class FacebookAutoPublishService extends AccessibilityService {
         gestureFallbackUsed = false;
         clickSentAt = 0;
         lastAttempt = 0;
-        stableCandidate = "";
-        stableCandidateCount = 0;
         handler.removeCallbacks(scanLoop);
         handler.post(scanLoop);
     }
