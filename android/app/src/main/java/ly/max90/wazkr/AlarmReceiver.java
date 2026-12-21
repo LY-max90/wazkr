@@ -26,11 +26,14 @@ public class AlarmReceiver extends BroadcastReceiver {
         if (intent == null) return;
 
         String id = intent.getStringExtra("schedule_id");
-        if ("wazkr_morning_adhkar".equals(id) || "wazkr_prayer_times".equals(id)) {
+        if ("wazkr_morning_adhkar".equals(id) || "wazkr_evening_adhkar".equals(id) || "wazkr_prayer_times".equals(id)) {
             boolean morning = "wazkr_morning_adhkar".equals(id);
-            String text = morning ? MainActivity.buildMorningPost(context) : MainActivity.buildPrayerTimesPost(context);
+            boolean evening = "wazkr_evening_adhkar".equals(id);
+            String text = morning ? MainActivity.buildMorningPost(context)
+                : (evening ? MainActivity.buildEveningPost(context) : MainActivity.buildPrayerTimesPost(context));
             if (text != null && !text.trim().isEmpty()) {
-                String title = morning ? "ذكر الصباح من وَذَكِّرْ" : "مواقيت الصلاة من وَذَكِّرْ";
+                String title = morning ? "ذكر الصباح من وَذَكِّرْ"
+                    : (evening ? "ذكر المساء من وَذَكِّرْ" : "مواقيت الصلاة من وَذَكِّرْ");
                 showNotification(context, id, text, title);
                 try {
                     Intent open = new Intent(context, FacebookBrowserActivity.class);
