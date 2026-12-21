@@ -28,6 +28,8 @@ public class FacebookAutoPublishService extends AccessibilityService {
     private int attempts = 0;
     private String stableCandidate = "";
     private int stableCandidateCount = 0;
+    private boolean sessionChecked = false;
+    private String sessionFingerprint = "";
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     private final Runnable scanLoop = new Runnable() {
@@ -54,11 +56,29 @@ public class FacebookAutoPublishService extends AccessibilityService {
             attempts = 0;
             stableCandidate = "";
             stableCandidateCount = 0;
+            sessionChecked = false;
+            sessionFingerprint = "";
             return;
         }
         if (handled || gesturePending) return;
 
         long now = System.currentTimeMillis();
+        if (!sessionChecked) {
+            sessionChecked = true;
+            sessionFingerprint = prefs.getString("publish_fingerprint", "");
+            String previousFingerprint = prefs.getString("last_publish_attempt_fingerprint", "");
+            long previousAttemptAt = prefs.getLong("last_publish_attempt_at", 0);
+            if (!sessionFingerprint.isEmpty()
+                    && sessionFingerprint.equals(previousFingerprint)
+                    && now - previousAttemptAt < 180000) {
+                handled = true;
+                prefs.edit().putBoolean("armed", false).apply();
+                Toast.makeText(this,
+                        "تم منع محاولة مكررة لنفس المنشور خلال فترة الحماية. تحقق من فيسبوك قبل إعادة المحاولة.",
+                        Toast.LENGTH_LONG).show();
+                return;
+            }
+        }
         if (awaitingClickCheck) {
             if (hasPublishSuccessConfirmationAcrossWindows()) {
                 finishAttempt(true);
@@ -106,6 +126,7 @@ public class FacebookAutoPublishService extends AccessibilityService {
         // لا نضغط حتى يبقى نفس الزر ظاهراً وثابتاً في فحصين متتاليين.
         if (stableCandidateCount < 2) return;
 
+        rememberPublishAttempt(prefs);
         boolean clickAccepted = target.performAction(AccessibilityNodeInfo.ACTION_CLICK);
         if (clickAccepted) {
             beginPublishVerification();
@@ -119,6 +140,14 @@ public class FacebookAutoPublishService extends AccessibilityService {
         } else {
             finishAttempt(false);
         }
+    }
+
+    private void rememberPublishAttempt(SharedPreferences prefs) {
+        if (sessionFingerprint == null || sessionFingerprint.isEmpty()) return;
+        prefs.edit()
+                .putString("last_publish_attempt_fingerprint", sessionFingerprint)
+                .putLong("last_publish_attempt_at", System.currentTimeMillis())
+                .apply();
     }
 
     private String buildCandidateSignature(AccessibilityNodeInfo node, Rect bounds) {
