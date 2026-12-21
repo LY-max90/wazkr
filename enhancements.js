@@ -52,12 +52,7 @@ const oldShow=window.showTab;window.showTab=function(id){if(id==="wzCalendarV134
 addTab("stories","القصص");
 
 /* Wazkr completion: curated hadith qudsi, dedicated ruqya, and post preview. */
-const wzQudsi=[
- {cat:"أحاديث قدسية صحيحة",text:"قال الله تعالى: أنا عند ظن عبدي بي، وأنا معه إذا ذكرني؛ فإن ذكرني في نفسه ذكرته في نفسي، وإن ذكرني في ملإ ذكرته في ملإ خير منهم.",source:"صحيح البخاري (7405)، وصحيح مسلم (2675)",kind:"حديث قدسي صحيح"},
- {cat:"أحاديث قدسية صحيحة",text:"قال الله تعالى: قسمت الصلاة بيني وبين عبدي نصفين، ولعبدي ما سأل؛ فإذا قال العبد: الحمد لله رب العالمين، قال الله: حمدني عبدي...",source:"صحيح مسلم (395) — مقتطف من الحديث",kind:"حديث قدسي صحيح"},
- {cat:"أحاديث قدسية صحيحة",text:"قال الله تعالى: يا عبادي، إني حرمت الظلم على نفسي، وجعلته بينكم محرماً، فلا تظالموا.",source:"صحيح مسلم (2577)",kind:"حديث قدسي صحيح"},
- {cat:"أحاديث قدسية صحيحة",text:"قال الله تعالى: يا ابن آدم، إنك ما دعوتني ورجوتني غفرت لك على ما كان منك ولا أبالي.",source:"جامع الترمذي (3540)، وقال: حسن غريب",kind:"حديث قدسي حسن"}
-];
+const wzQudsi=[];
 if(typeof seed!=="undefined"&&Array.isArray(seed)){
  wzQudsi.forEach(x=>{if(!seed.some(y=>y.text===x.text))seed.push(x)});
  const f=$("filter");if(f)wzQudsi.forEach(x=>{if(![...f.options].some(o=>o.value===x.cat))f.add(new Option(x.cat,x.cat))});
