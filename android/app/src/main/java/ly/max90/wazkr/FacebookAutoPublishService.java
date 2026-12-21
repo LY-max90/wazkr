@@ -230,7 +230,10 @@ public class FacebookAutoPublishService extends AccessibilityService {
         clickSentAt = 0;
         attempts = 0;
         getSharedPreferences("wazkr_auto", MODE_PRIVATE)
-                .edit().putBoolean("armed", false).apply();
+                .edit()
+                .putBoolean("armed", false)
+                .putBoolean("prepared_post_ready", false)
+                .apply();
         String message = confirmed
                 ? "ظهرت رسالة تأكيد صريحة من فيسبوك تفيد بنشر المنشور."
                 : "أُرسلت نقرة واحدة، لكن لم تظهر رسالة تأكيد صريحة من فيسبوك. نتيجة النشر غير مؤكدة؛ تحقق من الصفحة قبل إعادة المحاولة.";
