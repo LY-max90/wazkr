@@ -24,6 +24,13 @@ public class AlarmReceiver extends BroadcastReceiver {
 
         String id = intent.getStringExtra("schedule_id");
         if ("wazkr_daily_8am".equals(id)) {
+            // If the user already has a daily 08:00 morning-adhkar schedule,
+            // that post now includes prayer times; suppress the separate daily
+            // post to avoid publishing two posts at the same time.
+            if (hasDailyMorningScheduleAtEight(context)) {
+                MainActivity.scheduleDailyPost(context);
+                return;
+            }
             String dailyText = MainActivity.buildDailyPost(context);
             if (!dailyText.trim().isEmpty()) {
                 showNotification(context, id, dailyText, "منشور وَذَكِّرْ اليومي");
@@ -88,6 +95,24 @@ public class AlarmReceiver extends BroadcastReceiver {
         MainActivity.rescheduleSavedSchedule(context, id);
     }
 
+
+
+    private boolean hasDailyMorningScheduleAtEight(Context context) {
+        try {
+            java.util.Map<String, ?> schedules =
+                context.getSharedPreferences("wazkr_schedules", Context.MODE_PRIVATE).getAll();
+            for (Object value : schedules.values()) {
+                if (!(value instanceof String)) continue;
+                org.json.JSONObject item = new org.json.JSONObject((String) value);
+                if ("08:00".equals(item.optString("time"))
+                    && "كل يوم".equals(item.optString("days"))
+                    && item.optString("text").contains("[[WAZKR_PRAYER_TIMES]]")) {
+                    return true;
+                }
+            }
+        } catch (Exception ignored) { }
+        return false;
+    }
 
     private String buildPrayerTimesAppendix(Context context) {
         try {
