@@ -325,9 +325,8 @@ public class MainActivity extends Activity {
             JSONObject config = new JSONObject(context.getSharedPreferences("wazkr_evening_post", Context.MODE_PRIVATE).getString("config", "{}"));
             org.json.JSONArray list = config.optJSONArray("adhkar");
             if (list == null || list.length() == 0) return "";
-            java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US);
-            fmt.setTimeZone(java.util.TimeZone.getTimeZone("Africa/Tripoli"));
-            long day = Math.floorDiv(fmt.parse(fmt.format(new java.util.Date())).getTime(), 86400000L);
+            java.util.Calendar libya = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("Africa/Tripoli"));
+            long day = libya.get(java.util.Calendar.YEAR) * 400L + libya.get(java.util.Calendar.DAY_OF_YEAR);
             JSONObject item = list.optJSONObject((int)Math.floorMod(day, list.length()));
             if (item == null) return "";
             return "وَذَكِّرْ | ذكر المساء\n\n" + item.optString("text", "") +
