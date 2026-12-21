@@ -173,6 +173,12 @@ public class FacebookAutoPublishService extends AccessibilityService {
         for (WindowRoot item : roots) {
             if (windows.length() > 0) windows.append(" | ");
             windows.append("id=").append(item.windowId).append(",package=").append(item.packageName);
+            StringBuilder editableDiagnostics = new StringBuilder();
+            appendEditableDiagnostics(item.root, item.windowId, item.packageName,
+                    false, editableDiagnostics);
+            Log.i("WazkrFacebook", "PASTE_WINDOW id=" + item.windowId
+                    + " package=" + item.packageName + " editableNodes=["
+                    + editableDiagnostics + "]");
             NodeMatch candidate = findEditableNode(item.root, item.windowId, item.packageName);
             if (candidate != null) {
                 editableSeen = true;
@@ -222,10 +228,16 @@ public class FacebookAutoPublishService extends AccessibilityService {
             return;
         }
 
+        String beforePasteText = nodeTextForLog(match.node);
+        Log.i("WazkrFacebook", "PASTE_BEFORE windowId=" + match.windowId
+                + " package=" + match.packageName + " nodeText=" + beforePasteText);
         boolean pasteResult = match.node.performAction(AccessibilityNodeInfo.ACTION_PASTE);
+        match.node.refresh();
+        String afterPasteText = nodeTextForLog(match.node);
         Log.i("WazkrFacebook", "PASTE_ACTION editableFound=true focused="
                 + match.node.isFocused() + " actionSupported=true actionPasteResult=" + pasteResult
-                + " windowId=" + match.windowId + " package=" + match.packageName);
+                + " windowId=" + match.windowId + " package=" + match.packageName
+                + " nodeTextAfterAction=" + afterPasteText);
         if (!pasteResult) {
             stopPaste("ACTION_PASTE returned false; no retry will be attempted.");
             return;
@@ -262,7 +274,8 @@ public class FacebookAutoPublishService extends AccessibilityService {
                 + " windowId=" + windowId + " editableFound=" + (editor != null)
                 + " expectedChars=" + expected.length() + " actualChars=" + actual.length()
                 + " exactTextMatch=" + matches + " newlinePreserved="
-                + (matches && normalizeLineEndings(actual).contains("\n")));
+                + (matches && normalizeLineEndings(actual).contains("\n"))
+                + " nodeTextAfterDelay=" + escapeLogText(actual));
 
         if (!matches) {
             stopPaste("ACTION_PASTE was accepted but the complete text/newlines were not verified.");
@@ -339,6 +352,42 @@ public class FacebookAutoPublishService extends AccessibilityService {
             }
         }
         return fallback;
+    }
+
+    private void appendEditableDiagnostics(AccessibilityNodeInfo node, int windowId,
+                                           String pkg, boolean insideWebView,
+                                           StringBuilder output) {
+        if (node == null) return;
+        CharSequence classNameValue = node.getClassName();
+        String className = classNameValue == null ? "" : classNameValue.toString();
+        boolean inWebView = insideWebView || className.toLowerCase(Locale.ROOT).contains("webview");
+        if (node.isEditable()) {
+            if (output.length() > 0) output.append(" || ");
+            output.append("windowId=").append(windowId)
+                    .append(",package=").append(pkg)
+                    .append(",class=").append(className)
+                    .append(",insideWebView=").append(inWebView)
+                    .append(",actionPasteSupported=")
+                    .append(supportsAction(node, AccessibilityNodeInfo.ACTION_PASTE))
+                    .append(",focused=").append(node.isFocused())
+                    .append(",text=").append(nodeTextForLog(node));
+        }
+        for (int i = 0; i < node.getChildCount(); i++) {
+            appendEditableDiagnostics(node.getChild(i), windowId, pkg, inWebView, output);
+        }
+    }
+
+    private String nodeTextForLog(AccessibilityNodeInfo node) {
+        if (node == null || node.getText() == null) return "<empty>";
+        return escapeLogText(node.getText().toString());
+    }
+
+    private String escapeLogText(String value) {
+        if (value == null || value.isEmpty()) return "<empty>";
+        return value.replace("\\", "\\\\")
+                .replace("\r", "\\r")
+                .replace("\n", "\\n")
+                .replace("\t", "\\t");
     }
 
     private boolean supportsAction(AccessibilityNodeInfo node, int actionId) {
