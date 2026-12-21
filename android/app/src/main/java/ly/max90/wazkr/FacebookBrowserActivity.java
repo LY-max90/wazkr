@@ -46,7 +46,7 @@ public class FacebookBrowserActivity extends Activity {
 
     private void closeAfterPublish() {
         if (!autoCloseAfterPublish || isFinishing()) return;
-        status.setText("تم الضغط على زر النشر. جارٍ إغلاق شاشة فيسبوك والعودة إلى شاشة القفل...");
+        status.setText("أكدت واجهة فيسبوك ظهور رسالة نجاح النشر. جارٍ العودة إلى وَذَكِّرْ...");
         handler.postDelayed(() -> {
             if (!isFinishing()) finish();
         }, 4500);
@@ -200,16 +200,18 @@ public class FacebookBrowserActivity extends Activity {
         browser.evaluateJavascript(js, value -> {
             if ("READY".equals(value) || "\"READY\"".equals(value)) {
                 String postFingerprint = createPostFingerprint(pendingPost);
-                getSharedPreferences("wazkr_auto", MODE_PRIVATE).edit()
-                        .putString("publish_fingerprint", postFingerprint)
-                        // النقر سيتم من داخل WebView؛ لا نشغّل مسار Accessibility بالتوازي حتى لا يتكرر النشر.
-                        .putBoolean("armed", false)
-                        .apply();
-                status.setText("تم إدراج النص. أحاول العثور على زر «نشر» داخل صفحة فيسبوك...");
                 pendingPost = "";
                 inserting = false;
-                status.setText("النص جاهز. خدمة تسهيل الاستخدام تبحث عن زر «نشر» وتنفذ الضغط الفعلي عند العثور عليه.");
-                handler.postDelayed(() -> pollFacebookPublishButton(0), 700);
+                if (!isFacebookAccessibilityEnabled()) {
+                    getSharedPreferences("wazkr_auto", MODE_PRIVATE).edit().putBoolean("armed", false).apply();
+                    status.setText("تم إدراج النص، لكن خدمة النشر غير مفعّلة. فعّل «خدمة النشر التلقائي» ثم اضغط «إدراج المنشور ثم النشر تلقائياً» مرة أخرى.");
+                    return;
+                }
+                getSharedPreferences("wazkr_auto", MODE_PRIVATE).edit()
+                        .putString("publish_fingerprint", postFingerprint)
+                        .putBoolean("armed", true)
+                        .apply();
+                status.setText("تم إدراج النص وتفعيل خدمة النشر. نبحث عن زر «نشر»؛ ولن نكرر النقرة، ولن نعلن النجاح دون رسالة تأكيد واضحة من فيسبوك.");
             } else if ("OPENING".equals(value) || "\"OPENING\"".equals(value)) {
                 status.setText("فتحنا محرر المنشور. جارٍ تجهيز النص تلقائياً...");
                 inserting = false;
@@ -233,29 +235,16 @@ public class FacebookBrowserActivity extends Activity {
         }
     }
 
-    private void pollFacebookPublishButton(int attempt) {
-        if (browser == null || isFinishing()) return;
-        if (attempt >= 25) {
-            status.setText("لم يظهر زر النشر في عناصر الصفحة التي يمكن التحكم بها. بقيت خدمة تسهيل الاستخدام تحاول العثور عليه.");
-            return;
+    private boolean isFacebookAccessibilityEnabled() {
+        String enabled = Settings.Secure.getString(
+                getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        if (enabled == null || enabled.isEmpty()) return false;
+        String expected = new android.content.ComponentName(
+                this, FacebookAutoPublishService.class).flattenToString();
+        for (String item : enabled.split(":")) {
+            if (expected.equalsIgnoreCase(item)) return true;
         }
-        String js = "(function(){"
-            + "function visible(e){var r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none';}"
-            + "function label(e){return ((e.innerText||e.textContent||'')+' '+(e.getAttribute('aria-label')||'')+' '+(e.getAttribute('title')||'')+' '+(e.getAttribute('data-testid')||'')).replace(/\\s+/g,' ').trim().toLowerCase();}"
-            + "var all=Array.from(document.querySelectorAll('button,[role=button],input[type=submit]'));"
-            + "var candidates=all.filter(function(e){var t=label(e);return visible(e)&&!e.disabled&&(/^(نشر|post|publish)$/.test(t)||/^(نشر|post|publish)\\s/.test(t)||/^(مشاركة الآن|share now)$/.test(t));});"
-            + "if(!candidates.length)return false;"
-            + "var e=candidates.find(function(x){return x.getAttribute('aria-disabled')!=='true';});"
-            + "if(!e)return false;"
-            + "e.click();return true;"
-            + "})()";
-        browser.evaluateJavascript(js, value -> {
-            if ("true".equals(value)) {
-                status.setText("تم تنفيذ نقرة على زر «نشر» داخل فيسبوك. ننتظر استجابة الصفحة؛ تحقق من ظهور المنشور.");
-            } else {
-                handler.postDelayed(() -> pollFacebookPublishButton(attempt + 1), 600);
-            }
-        });
+        return false;
     }
 
     private void navigate(String value) {
