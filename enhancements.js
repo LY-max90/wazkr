@@ -39,7 +39,7 @@ const homeCard=document.createElement("div");homeCard.className="card";homeCard.
 // Keep independent daily-post controls easy to find on the home screen.
 const wzPostCards=Array.from(document.querySelectorAll("#settings .card")).filter(card=>{
  const heading=card.querySelector("h3")?.textContent.trim()||"";
- return heading==="جدولة أذكار الصباح"||heading==="جدولة مواقيت الصلاة";
+ return heading==="جدولة أذكار الصباح"||heading==="جدولة أذكار المساء"||heading==="جدولة مواقيت الصلاة";
 });
 const wzContactHeading=Array.from(homeCard.querySelectorAll("h3")).find(h=>h.textContent.trim()==="تواصل معي");
 wzPostCards.forEach(card=>{if(wzContactHeading)homeCard.insertBefore(card,wzContactHeading);});
