@@ -378,51 +378,58 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)wzRefreshP
   link.click();link.remove();
  }
  async function publishCard(){
-  publishBtn.disabled=true;publishBtn.textContent='جارٍ تجهيز البطاقة...';
-  setPublishStatus('جاري تجهيز البطاقة...');
-  let dataUrl='';
+  publishBtn.disabled=true;
+  publishBtn.textContent='جارٍ تجهيز البطاقة...';
+  setPublishStatus('جارٍ تجهيز البطاقة...');
   try{
    try{if(document.fonts&&document.fonts.ready)await document.fonts.ready;}catch(_){}
-   try{
-    if(typeof canvas.toBlob==='function'){
-     const blob=await new Promise((resolve,reject)=>{
-      try{canvas.toBlob(value=>value?resolve(value):reject(new Error('تعذر إنشاء PNG')), 'image/png');}
-      catch(error){reject(error);}
-     });
-     dataUrl=await new Promise((resolve,reject)=>{
-      const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('تعذر قراءة صورة PNG'));reader.readAsDataURL(blob);
-     });
-    }
-   }catch(_){dataUrl='';}
+   let blob=null;
+   if(typeof canvas.toBlob==='function'){
+    blob=await new Promise((resolve,reject)=>{
+     try{canvas.toBlob(value=>value?resolve(value):reject(new Error('تعذر إنشاء PNG')),'image/png');}
+     catch(error){reject(error);}
+    });
+   }
+   let dataUrl='';
+   if(blob){
+    dataUrl=await new Promise((resolve,reject)=>{
+     const reader=new FileReader();
+     reader.onload=()=>resolve(reader.result);
+     reader.onerror=()=>reject(new Error('تعذر قراءة صورة PNG'));
+     reader.readAsDataURL(blob);
+    });
+   }
    if(!dataUrl){
-    try{dataUrl=canvas.toDataURL('image/png');if(!dataUrl||!dataUrl.startsWith('data:image/png'))throw new Error('PNG data URL invalid');}
-    catch(error){throw new Error('تعذر تحويل البطاقة إلى PNG: '+(error&&error.message?error.message:'خطأ غير معروف'));}
+    dataUrl=canvas.toDataURL('image/png');
+    if(!dataUrl||!dataUrl.startsWith('data:image/png'))throw new Error('تعذر تحويل البطاقة إلى PNG');
    }
    let shared=false;
-   try{
-    if(navigator.share&&typeof navigator.share==='function'&&typeof File!=='undefined'){
-     const response=await fetch(dataUrl),blob=await response.blob(),file=new File([blob],'wazkr-text-card.png',{type:'image/png'});
-     const canShare=!navigator.canShare||navigator.canShare({files:[file]});
-     if(canShare){await navigator.share({files:[file],title:'بطاقة من وَذَكِّرْ',text:'بطاقة من وَذَكِّرْ'});shared=true;}
-    }
-   }catch(_){shared=false;}
+   if(navigator.share&&typeof navigator.share==='function'&&typeof File!=='undefined'){
+    try{
+     if(!blob)blob=await (await fetch(dataUrl)).blob();
+     const file=new File([blob],'wazkr-text-card.png',{type:'image/png'});
+     if(!navigator.canShare||navigator.canShare({files:[file]})){
+      await navigator.share({files:[file],title:'بطاقة من وَذَكِّرْ',text:'بطاقة من وَذَكِّرْ'});
+      shared=true;
+     }
+    }catch(_){shared=false;}
+   }
    if(shared){
     setPublishStatus('تم فتح قائمة المشاركة. اختر فيسبوك لإكمال نشر البطاقة.');
-    return;
+   }else{
+    downloadPng(dataUrl);
+    setPublishStatus('تم طلب تنزيل البطاقة بصيغة PNG. جارٍ فتح فيسبوك...');
+    window.setTimeout(function(){
+     try{openFacebook();}
+     catch(_){setPublishStatus('تم طلب تنزيل البطاقة. تعذر فتح فيسبوك تلقائياً.',true);}
+    },900);
    }
-   downloadPng(dataUrl);
-   setPublishStatus('تم طلب تنزيل البطاقة بصيغة PNG. افتح فيسبوك لرفع الصورة.');
-   // Delay navigation briefly so the WebView can process the download click first.
-   window.setTimeout(function(){
-    try{window.location.href='https://m.facebook.com/';}
-    catch(_){setPublishStatus('تم طلب تنزيل البطاقة. افتح https://m.facebook.com/ يدويًا.',true);}
-   },900);
   }catch(error){
    setPublishStatus(error&&error.message?error.message:'تعذر تجهيز البطاقة. حاول مرة أخرى.',true);
-   publishBtn.disabled=false;publishBtn.textContent='إعادة المحاولة';
-   return;
+  }finally{
+   publishBtn.disabled=false;
+   publishBtn.textContent='نشر على فيسبوك';
   }
-  publishBtn.disabled=false;publishBtn.textContent='نشر على فيسبوك';
  }
  textEl.addEventListener('input',drawCard);sourceEl.addEventListener('input',drawCard);publishBtn.addEventListener('click',publishCard);loadCardFonts();
 })();
