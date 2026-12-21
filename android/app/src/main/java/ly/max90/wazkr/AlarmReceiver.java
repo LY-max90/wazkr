@@ -23,6 +23,25 @@ public class AlarmReceiver extends BroadcastReceiver {
         if (intent == null) return;
 
         String id = intent.getStringExtra("schedule_id");
+        if ("wazkr_morning_adhkar".equals(id) || "wazkr_prayer_times".equals(id)) {
+            boolean morning = "wazkr_morning_adhkar".equals(id);
+            String text = morning ? MainActivity.buildMorningPost(context) : MainActivity.buildPrayerTimesPost(context);
+            if (text != null && !text.trim().isEmpty()) {
+                String title = morning ? "ذكر الصباح من وَذَكِّرْ" : "مواقيت الصلاة من وَذَكِّرْ";
+                showNotification(context, id, text, title);
+                try {
+                    Intent open = new Intent(context, FacebookBrowserActivity.class);
+                    open.putExtra("wazkr_post_text", text);
+                    open.putExtra("wazkr_auto_start", true);
+                    open.putExtra("wazkr_schedule_id", id);
+                    open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                    context.startActivity(open);
+                } catch (Exception ignored) { }
+            }
+            MainActivity.rescheduleConfiguredDailyPost(context,
+                morning ? "wazkr_morning_post" : "wazkr_prayer_post", id);
+            return;
+        }
         if ("wazkr_daily_8am".equals(id)) {
             // If the user already has a daily 08:00 morning-adhkar schedule,
             // that post now includes prayer times; suppress the separate daily
@@ -49,18 +68,6 @@ public class AlarmReceiver extends BroadcastReceiver {
         String text = intent.getStringExtra("post_text");
         String title = intent.getStringExtra("post_title");
         if (id == null || text == null || text.trim().isEmpty()) return;
-
-        // Morning adhkar schedules carry a marker so today's city prayer times
-        // are added at alarm time, not frozen when the schedule is first saved.
-        final String prayerMarker = "[[WAZKR_PRAYER_TIMES]]";
-        if (text.contains(prayerMarker)) {
-            text = text.replace(prayerMarker, "").trim();
-            String prayerSection = buildPrayerTimesAppendix(context);
-            // Prayer-time configuration may not be available yet (for example,
-            // before the first successful sync). Never discard the user's
-            // scheduled morning adhkar post because the optional appendix is absent.
-            if (!prayerSection.isEmpty()) text = text + "\n\n" + prayerSection;
-        }
 
         // Keep a fallback notification in case Android blocks the background launch.
         showNotification(context, id, text, title);
