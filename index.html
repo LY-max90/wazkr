@@ -302,5 +302,5 @@ function wzPermission(kind){if(!window.AndroidWazkr||!AndroidWazkr.openPermissio
 function wzRefreshPermissionStatus(){if(!window.AndroidWazkr||!AndroidWazkr.getPermissionStatus)return;try{const s=JSON.parse(AndroidWazkr.getPermissionStatus());const el=document.getElementById('wzPermissionStatus');if(el)el.textContent='حالة الصلاحيات: الظهور فوق التطبيقات '+(s.overlay?'مفعّل':'غير مفعّل')+' • استثناء البطارية '+(s.battery?'مفعّل':'غير مفعّل')+' • الإشعارات '+(s.notifications?'مفعّلة':'غير مفعّلة')+' • التنبيهات الدقيقة '+(s.exact?'مفعّلة':'غير مفعّلة');}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)wzRefreshPermissionStatus();});
 </script>
-<script src="./prayer-times.js?v=151fix1"></script>
+<script src="./prayer-times.js?v=152evening"></script>
 </body></html>
