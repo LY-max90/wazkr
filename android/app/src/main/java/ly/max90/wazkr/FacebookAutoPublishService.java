@@ -28,6 +28,8 @@ public class FacebookAutoPublishService extends AccessibilityService {
     private long armedAt = 0;
     private int attempts = 0;
     private int inspectedNodes = 0;
+    private int inspectedWindows = 0;
+    private final StringBuilder diagnosticCandidates = new StringBuilder();
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     private final Runnable scanLoop = new Runnable() {
@@ -70,9 +72,13 @@ public class FacebookAutoPublishService extends AccessibilityService {
         lastAttempt = now;
         attempts++;
         inspectedNodes = 0;
+        inspectedWindows = 0;
+        diagnosticCandidates.setLength(0);
         AccessibilityNodeInfo target = findPublishButtonAcrossWindows();
-        Log.i("WazkrFacebook", "scan attempt=" + attempts + " nodes=" + inspectedNodes
-                + " target=" + describeNode(target));
+        Log.i("WazkrFacebook", "DIAG armed=" + prefs.getBoolean("armed", false)
+                + " attempt=" + attempts + " windows=" + inspectedWindows
+                + " nodes=" + inspectedNodes + " candidates=[" + diagnosticCandidates
+                + "] target=" + describeNode(target));
 
         // انتظر تحميل زر النشر وتفعيله، بحد أقصى يقارب 8 ثوانٍ.
         if (target == null || !target.isVisibleToUser() || !target.isEnabled()) {
@@ -110,6 +116,7 @@ public class FacebookAutoPublishService extends AccessibilityService {
     private AccessibilityNodeInfo findPublishButtonAcrossWindows() {
         AccessibilityNodeInfo root = getRootInActiveWindow();
         if (root != null) {
+            inspectedWindows++;
             AccessibilityNodeInfo found = findPublishNode(root);
             if (found != null) return found;
         }
@@ -117,6 +124,7 @@ public class FacebookAutoPublishService extends AccessibilityService {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             List<AccessibilityWindowInfo> windows = getWindows();
             if (windows != null) {
+                inspectedWindows = Math.max(inspectedWindows, windows.size());
                 for (AccessibilityWindowInfo window : windows) {
                     if (window == null) continue;
                     AccessibilityNodeInfo windowRoot = window.getRoot();
@@ -142,6 +150,18 @@ public class FacebookAutoPublishService extends AccessibilityService {
         boolean publishLabel = isPublishLabel(text) || isPublishLabel(description)
                 || id.contains("publish_button") || id.contains("post_button")
                 || id.contains("btn_post");
+        if (diagnosticCandidates.length() < 1200 && (publishLabel
+                || text.contains("نشر") || description.contains("نشر")
+                || text.contains("مشاركة") || description.contains("مشاركة")
+                || text.contains("post") || description.contains("post")
+                || text.contains("publish") || description.contains("publish"))) {
+            if (diagnosticCandidates.length() > 0) diagnosticCandidates.append(" | ");
+            diagnosticCandidates.append("text=").append(text)
+                    .append(",desc=").append(description)
+                    .append(",id=").append(id)
+                    .append(",click=").append(node.isClickable())
+                    .append(",enabled=").append(node.isEnabled());
+        }
 
         if (publishLabel && node.isVisibleToUser()) {
             AccessibilityNodeInfo clickable = node;
