@@ -271,7 +271,24 @@ updateCounts();
 function restoreNativeSchedules(){if(!window.AndroidWazkr||typeof window.AndroidWazkr.scheduleFacebookPost!=='function')return;data.schedules.forEach((s,i)=>{if(!s.id)s.id=crypto.randomUUID();if(!s.text){let choices=seed.filter(x=>x.cat===s.type);if(s.type==='منشوراتي الخاصة'&&data.mine.length)s.text=data.mine[0].text;else if(choices.length)s.text=choices[i%choices.length].text;}if(s.text){window.AndroidWazkr.scheduleFacebookPost(s.id,s.text,s.time,s.days||'كل يوم','تذكير من وذكر')}});localStorage.setItem('wazkr_data',JSON.stringify(data))}
 setTimeout(restoreNativeSchedules,1200);
 
-if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  const hadController=!!navigator.serviceWorker.controller;
+  if(hadController){
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{
+      if(!sessionStorage.getItem('wz-sw-refreshing')){
+        sessionStorage.setItem('wz-sw-refreshing','1');
+        location.reload();
+      }
+    });
+  }
+  navigator.serviceWorker.register('./sw.js?v=72',{updateViaCache:'none'})
+    .then(registration=>registration.update().catch(()=>{}))
+    .catch(()=>{});
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden)navigator.serviceWorker.getRegistration()
+      .then(registration=>registration&&registration.update().catch(()=>{}));
+  });
+}
 </script>
 <script src="./extras.js"></script>
 <script src="./hadith-qudsi.js?v=1"></script>
