@@ -19,11 +19,8 @@
   section.className = "hidden";
   section.innerHTML = `
     <h2>مركز الإنتاج والعبادة</h2>
-    <div class="card"><h3>صانع بطاقة نصية</h3><p class="muted">أنشئ بطاقة بسيطة من النص الذي تكتبه واحفظها كصورة PNG، دون اشتراك أو خدمة خارجية.</p>
-      <label>النص على البطاقة</label><textarea id="posterText" placeholder="اكتب الذكر أو الدعاء أو التذكير"></textarea>
-      <label>التوقيع</label><input id="posterSign" value="وَذَكِّرْ">
-      <button class="primary" onclick="makePoster()">إنشاء الصورة وحفظها</button>
-      <canvas id="posterCanvas" width="1080" height="1080" class="hidden"></canvas>
+    <div class="card"><h3>صانع البطاقة النصية</h3><p class="muted">استخدم صانع البطاقة الحديث بتصميمه الكامل.</p>
+      <button class="primary" type="button" onclick="showTab('textCardMaker')">فتح صانع البطاقة الحديث</button>
     </div> <div class="card"><h3>مكتبة المصادر</h3><p class="muted">نحرص على ذكر مصدر الآيات والأحاديث. الأقوال المنسوبة للعلماء والشعراء لا تُضاف إلا بعد التحقق من نسبتها ومصدرها.</p><button class="secondary" onclick="showTab('library')">العودة إلى المكتبة</button></div>
   `;
   main.insertBefore(section, document.querySelector("footer"));
@@ -200,22 +197,19 @@
   if (typeof updateCounts === "function") updateCounts();
   if (typeof renderLibrary === "function") renderLibrary();
 
+  // Compatibility bridge: legacy calls now use the modern card renderer.
   window.makePoster = function() {
-    const textValue = document.getElementById("posterText").value.trim();
-    if (!textValue) return alert("اكتب النص أولاً.");
-    const canvas = document.getElementById("posterCanvas"), ctx = canvas.getContext("2d");
-    const g = ctx.createLinearGradient(0,0,1080,1080); g.addColorStop(0,"#123d32"); g.addColorStop(1,"#28664f");
-    ctx.fillStyle=g;ctx.fillRect(0,0,1080,1080);
-    ctx.strokeStyle="#c6a45b";ctx.lineWidth=8;ctx.strokeRect(48,48,984,984);
-    ctx.fillStyle="#f4e7c4";ctx.textAlign="center";ctx.font="bold 42px Tahoma";ctx.fillText("وَذَكِّرْ",540,150);
-    ctx.fillStyle="#ffffff";ctx.font="bold 52px Tahoma";
-    const words=textValue.split(/\s+/);let lines=[],line="";
-    for(const word of words){const test=line?line+" "+word:word;if(ctx.measureText(test).width>850&&line){lines.push(line);line=word}else line=test}
-    if(line)lines.push(line);
-    const lineHeight=76;let y=540-(lines.length-1)*lineHeight/2;
-    lines.slice(0,9).forEach(t=>{ctx.fillText(t,540,y,860);y+=lineHeight});
-    ctx.fillStyle="#e6d6ad";ctx.font="32px Tahoma";ctx.fillText(document.getElementById("posterSign").value.trim()||"وذكر",540,920);
-    const a=document.createElement("a");a.download="wazkr-card.png";a.href=canvas.toDataURL("image/png");a.click();
+    const legacyText = document.getElementById("posterText");
+    const modernText = document.getElementById("wzCardText");
+    const modernButton = document.getElementById("wzCardPublish");
+    if (legacyText && modernText) modernText.value = legacyText.value.trim();
+    if (!modernText || !modernButton) {
+      if (typeof showTab === "function") showTab("textCardMaker");
+      return alert("افتح صانع البطاقة الحديث ثم أعد المحاولة.");
+    }
+    modernText.dispatchEvent(new Event("input", { bubbles: true }));
+    showTab("textCardMaker");
+    modernButton.click();
   };
   const oldUse = window.useAsPost;
   window.useAsPost = function(t) {
