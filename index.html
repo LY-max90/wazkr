@@ -124,7 +124,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #c6a45b55;border-color
 <section id="textCardMaker" class="hidden">
  <h2>صانع البطاقة النصية</h2><p class="muted">اكتب النص وشاهد البطاقة مباشرة قبل مشاركتها.</p>
  <div class="card"><label for="wzCardText">نص البطاقة</label><textarea id="wzCardText" maxlength="420" placeholder="اكتب الذكر أو الدعاء هنا...">ألا بذكر الله تطمئن القلوب</textarea><label for="wzCardSource">المصدر أو التذييل (اختياري)</label><input id="wzCardSource" maxlength="100" placeholder="مثلاً: سورة الرعد — الآية 28"><div class="muted" id="wzCardFontStatus">جارٍ تجهيز الخطوط العربية...</div></div>
- <div class="card wz-card-preview-wrap"><div class="wz-card-preview-title">معاينة البطاقة</div><canvas id="wzTextCardCanvas" width="1080" height="1350" aria-label="معاينة البطاقة النصية"></canvas><button class="primary" id="wzCardPublish" type="button">نشر على فيسبوك</button><p class="muted">سيتم تجهيز صورة PNG ثم فتح فيسبوك لإكمال النشر يدويًا. لا يتم النشر تلقائيًا.</p></div>
+ <div class="card wz-card-preview-wrap"><div class="wz-card-preview-title">معاينة البطاقة</div><canvas id="wzTextCardCanvas" width="1080" height="1350" aria-label="معاينة البطاقة النصية"></canvas><p class="muted" id="wzCardDesignVersion" style="text-align:center;font-size:12px;margin:6px 0 12px">تصميم البطاقة 1.6.1 — تحديث 22 ديسمبر 2026</p><button class="primary" id="wzCardPublish" type="button">نشر على فيسبوك</button><p class="muted">سيتم تجهيز صورة PNG ثم فتح فيسبوك لإكمال النشر يدويًا. لا يتم النشر تلقائيًا.</p></div>
  <button class="secondary" style="width:100%;margin-bottom:14px" onclick="showTab('home')">العودة إلى الرئيسية</button>
 </section>
 <section id="settings" class="hidden">
@@ -354,17 +354,51 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)wzRefreshP
  function wrapText(value,maxWidth,font){ctx.font=font;const words=String(value||'').trim().split(/\s+/).filter(Boolean),lines=[];let line='';for(const word of words){const test=line?line+' '+word:word;if(line&&ctx.measureText(test).width>maxWidth){lines.push(line);line=word;}else line=test;}if(line)lines.push(line);return lines;}
  function drawDiacritics(line,xCenter,y,fontSize){const marks=/[\u064B-\u065F\u0670]/g;let m;ctx.save();ctx.font=fontSize+'px '+fontStack();ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillStyle='#d7b66e';const total=ctx.measureText(line).width;while((m=marks.exec(line))!==null){const before=line.slice(0,m.index),prefixWidth=ctx.measureText(before).width,markWidth=ctx.measureText(m[0]).width;ctx.fillText(m[0],xCenter+total/2-prefixWidth-markWidth/2,y);}ctx.restore();}
  function drawCard(){
-  ctx.clearRect(0,0,W,H);const bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#092e28');bg.addColorStop(.52,'#10503f');bg.addColorStop(1,'#082c27');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
-  const glow=ctx.createRadialGradient(W*.5,H*.42,30,W*.5,H*.42,720);glow.addColorStop(0,'#4a8a682c');glow.addColorStop(1,'#001b1700');ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
-  ctx.save();ctx.globalAlpha=.095;ctx.strokeStyle='#d8bd7d';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(190,1040);ctx.lineTo(190,510);ctx.quadraticCurveTo(190,260,540,190);ctx.quadraticCurveTo(890,260,890,510);ctx.lineTo(890,1040);ctx.stroke();ctx.lineWidth=2;
-  for(let i=0;i<7;i++){const inset=i*34;ctx.beginPath();ctx.moveTo(250+inset,1000);ctx.lineTo(250+inset,530);ctx.quadraticCurveTo(250+inset,350,540,280+inset*.25);ctx.quadraticCurveTo(830-inset,350,830-inset,530);ctx.lineTo(830-inset,1000);ctx.stroke();}
-  for(let y=360;y<1040;y+=92)for(let x=260;x<900;x+=92){ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/4);ctx.strokeRect(-19,-19,38,38);ctx.restore();}ctx.restore();
-  ctx.strokeStyle='#d7b66e';ctx.lineWidth=5;ctx.strokeRect(48,48,W-96,H-96);ctx.strokeStyle='#b99450';ctx.lineWidth=2;ctx.strokeRect(66,66,W-132,H-132);
-  ctx.textAlign='center';ctx.direction='rtl';ctx.fillStyle='#f3e7c7';ctx.shadowColor='#e8d39b55';ctx.shadowBlur=18;ctx.font='bold 62px '+fontStack();ctx.fillText('وَذَكِّرْ',W/2,190);ctx.shadowBlur=0;ctx.fillStyle='#d7b66e';ctx.fillRect(W/2-72,228,144,3);
-  const value=(textEl.value||'').trim()||'اكتب نص البطاقة هنا';let size=72,lines=[];do{lines=wrapText(value,760,'bold '+size+'px '+fontStack());if(lines.length<=6)break;size-=4;}while(size>44);
-  const lineHeight=size*1.85,totalHeight=lines.length*lineHeight;let y=(H-totalHeight)/2+size*.38;ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.direction='rtl';ctx.fillStyle='#f5edda';ctx.shadowColor='#00000045';ctx.shadowBlur=10;ctx.shadowOffsetY=3;
-  lines.forEach(line=>{ctx.font='bold '+size+'px '+fontStack();ctx.fillText(line,W/2,y,820);drawDiacritics(line,W/2,y,size);y+=lineHeight;});ctx.shadowBlur=0;ctx.shadowOffsetY=0;
-  const source=(sourceEl.value||'').trim();if(source){ctx.fillStyle='#dfc98f';ctx.font='34px '+fontStack();ctx.fillText(source,W/2,1170,820);}ctx.fillStyle='#c6a45b';ctx.beginPath();ctx.arc(W/2,1230,5,0,Math.PI*2);ctx.fill();
+  ctx.clearRect(0,0,W,H);
+  const bg=ctx.createLinearGradient(0,0,W,H);
+  bg.addColorStop(0,'#062d28');bg.addColorStop(.48,'#0d5140');bg.addColorStop(1,'#031f1c');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  const glow=ctx.createRadialGradient(W*.5,H*.42,20,W*.5,H*.42,760);
+  glow.addColorStop(0,'rgba(111,166,119,.22)');glow.addColorStop(1,'rgba(0,20,17,0)');
+  ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
+
+  // زخرفة محراب واضحة في منتصف البطاقة
+  ctx.save();ctx.globalAlpha=.19;ctx.strokeStyle='#e1c783';ctx.lineWidth=5;
+  ctx.beginPath();ctx.moveTo(205,1110);ctx.lineTo(205,570);
+  ctx.bezierCurveTo(205,360,345,245,540,185);
+  ctx.bezierCurveTo(735,245,875,360,875,570);ctx.lineTo(875,1110);ctx.stroke();
+  ctx.globalAlpha=.11;ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(270,1080);ctx.lineTo(270,590);
+  ctx.bezierCurveTo(270,420,380,315,540,260);
+  ctx.bezierCurveTo(700,315,810,420,810,590);ctx.lineTo(810,1080);ctx.stroke();
+  ctx.globalAlpha=.13;ctx.lineWidth=2;
+  for(let y=390;y<1040;y+=100){
+   for(let x=300;x<820;x+=100){
+    ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/4);ctx.strokeRect(-17,-17,34,34);ctx.restore();
+   }
+  }
+  ctx.restore();
+
+  // إطار ذهبي مزدوج
+  ctx.strokeStyle='#e0c27a';ctx.lineWidth=6;ctx.strokeRect(46,46,W-92,H-92);
+  ctx.strokeStyle='#a98749';ctx.lineWidth=2.5;ctx.strokeRect(68,68,W-136,H-136);
+  ctx.textAlign='center';ctx.direction='rtl';ctx.fillStyle='#f5ebd2';
+  ctx.shadowColor='rgba(232,211,155,.35)';ctx.shadowBlur=18;
+  ctx.font='bold 62px '+fontStack();ctx.fillText('وَذَكِّرْ',W/2,190);
+  ctx.shadowBlur=0;ctx.fillStyle='#d7b66e';ctx.fillRect(W/2-72,228,144,3);
+
+  const value=(textEl.value||'').trim()||'اكتب نص البطاقة هنا';
+  let size=72,lines=[];
+  do{lines=wrapText(value,760,'bold '+size+'px '+fontStack());if(lines.length<=6)break;size-=4;}while(size>44);
+  const lineHeight=size*1.85,totalHeight=lines.length*lineHeight;
+  let y=(H-totalHeight)/2+size*.38;
+  ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.direction='rtl';
+  ctx.fillStyle='#f5edda';ctx.shadowColor='rgba(0,0,0,.28)';ctx.shadowBlur=10;ctx.shadowOffsetY=3;
+  lines.forEach(line=>{ctx.font='bold '+size+'px '+fontStack();ctx.fillText(line,W/2,y,820);drawDiacritics(line,W/2,y,size);y+=lineHeight;});
+  ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+  const source=(sourceEl.value||'').trim();
+  if(source){ctx.fillStyle='#dfc98f';ctx.font='34px '+fontStack();ctx.fillText(source,W/2,1170,820);}
+  ctx.fillStyle='#c6a45b';ctx.beginPath();ctx.arc(W/2,1230,5,0,Math.PI*2);ctx.fill();
  }
  async function openFacebook(){if(window.AndroidWazkr&&typeof window.AndroidWazkr.openFacebookBrowser==='function'){window.AndroidWazkr.openFacebookBrowser();return;}try{const opened=window.open('https://m.facebook.com/','_blank');if(!opened)location.href='https://m.facebook.com/';}catch(_){location.href='https://m.facebook.com/';}}
  function setPublishStatus(message,isError=false){
