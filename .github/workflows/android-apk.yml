@@ -29,16 +29,39 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Install persistent debug signing key
+      - name: Install persistent signing key and verify previous-release certificate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
           mkdir -p android/signing
           base64 --decode android/signing/debug.keystore.b64 > android/signing/debug.keystore
           chmod 600 android/signing/debug.keystore
+
+          BUILD_TOOLS_DIR=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
+          APKSIGNER="$BUILD_TOOLS_DIR/apksigner"
+          test -x "$APKSIGNER"
+
+          mkdir -p /tmp/wazkr-previous
+          gh release download v1.5.4 --repo LY-max90/wazkr --pattern app-release.apk --dir /tmp/wazkr-previous
+
+          KEY_CERT=$(keytool -list -v -keystore android/signing/debug.keystore -storepass android -alias androiddebugkey 2>/dev/null | sed -n 's/^[[:space:]]*SHA256: //p' | head -n 1 | tr -d ':' | tr '[:lower:]' '[:upper:]')
+          OLD_CERT=$("$APKSIGNER" verify --print-certs /tmp/wazkr-previous/app-release.apk | sed -n 's/.*SHA-256 digest: //p' | head -n 1 | tr -d ':' | tr '[:lower:]' '[:upper:]')
+          test -n "$KEY_CERT"
+          test -n "$OLD_CERT"
+          echo "Previous release certificate: $OLD_CERT"
+          echo "Persistent keystore certificate: $KEY_CERT"
+          if [ "$KEY_CERT" != "$OLD_CERT" ]; then
+            echo "::error::Signing certificate differs from v1.5.4. Build stopped to protect update compatibility."
+            exit 1
+          fi
+          echo "Certificate matches v1.5.4; update compatibility key confirmed."
+          echo "EXPECTED_SIGNER_CERT=$OLD_CERT" >> "$GITHUB_ENV"
       - name: Build universal release APK
         run: gradle --no-daemon -p android :app:assembleRelease
       - name: Add legacy updater-compatible APK filename
         run: cp android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/apk/release/app-debug.apk
-      - name: Verify APK integrity, package ID, version, and signature
+      - name: Verify APK integrity, package ID, version, and signing certificate
         env:
           APK_PATH: android/app/build/outputs/apk/release/app-release.apk
           EXPECTED_APP_ID: ly.max90.wazkr.next
@@ -52,14 +75,17 @@ jobs:
           test -x "$APKSIGNER"
           test -x "$AAPT2"
 
-          echo "Verifying APK signature..."
-          "$APKSIGNER" verify --verbose --print-certs "$APK_PATH"
+          SIGNER_CERT=$("$APKSIGNER" verify --verbose --print-certs "$APK_PATH" | sed -n 's/.*Signer #1 certificate SHA-256 digest: //p' | head -n 1 | tr -d ':' | tr '[:lower:]' '[:upper:]')
+          test -n "$SIGNER_CERT"
+          if [ "$SIGNER_CERT" != "$EXPECTED_SIGNER_CERT" ]; then
+            echo "::error::Built APK certificate differs from v1.5.4. Release blocked."
+            exit 1
+          fi
+          echo "Built APK signer matches v1.5.4: $SIGNER_CERT"
 
-          echo "Reading package metadata..."
           BADGING_OUTPUT=$("$AAPT2" dump badging "$APK_PATH")
           BADGING=$(printf '%s\n' "$BADGING_OUTPUT" | grep -m1 "^package:")
           echo "$BADGING"
-
           echo "$BADGING" | grep -Fq "package: name='$EXPECTED_APP_ID'" || {
             echo "ERROR: Unexpected applicationId"
             exit 1
@@ -69,6 +95,7 @@ jobs:
           VERSION_CODE=$(printf '%s\n' "$BADGING" | sed -n "s/.*versionCode='\\([^']*\\)'.*/\\1/p")
           test -n "$VERSION_NAME"
           test -n "$VERSION_CODE"
+          test "$VERSION_CODE" -gt 37
 
           echo "Verified version: $VERSION_NAME (code $VERSION_CODE)"
           echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
@@ -86,7 +113,7 @@ jobs:
         with:
           tag_name: v${{ env.VERSION_NAME }}
           name: وَذَكِّرْ ${{ env.VERSION_NAME }} (build ${{ env.VERSION_CODE }})
-          body: "APK verified: signature valid, applicationId and version metadata checked. Signed with the project persistent key."
+          body: "APK verified: package/version metadata and SHA-256 signing certificate match v1.5.4. Signed with the same persistent project key."
           files: |
             android/app/build/outputs/apk/release/app-release.apk
             android/app/build/outputs/apk/release/app-debug.apk
