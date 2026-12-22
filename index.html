@@ -369,20 +369,46 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)wzRefreshP
  }
  function wrapText(value,maxWidth,font){ctx.font=font;const words=String(value||'').trim().split(/\s+/).filter(Boolean),lines=[];let line='';for(const word of words){const test=line?line+' '+word:word;if(line&&ctx.measureText(test).width>maxWidth){lines.push(line);line=word;}else line=test;}if(line)lines.push(line);return lines;}
  function drawDiacritics(line,xCenter,y,fontSize){const marks=/[\u064B-\u065F\u0670]/g;let m;ctx.save();ctx.font=fontSize+'px '+fontStack();ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillStyle='#d7b66e';const total=ctx.measureText(line).width;while((m=marks.exec(line))!==null){const before=line.slice(0,m.index),prefixWidth=ctx.measureText(before).width,markWidth=ctx.measureText(m[0]).width;ctx.fillText(m[0],xCenter+total/2-prefixWidth-markWidth/2,y);}ctx.restore();}
- const cardBackground=new Image();
- cardBackground.onload=()=>{if(cardFontsReady)drawCard();};
- cardBackground.crossOrigin='anonymous';
- cardBackground.src='https://app-uploads.krea.ai/2f84f9ce-84f1-439d-ab6c-1d7a6e045179/1797906847588-8817249c-ae4e-40de-a3f0-d813cf9f69f3-1797906834716.jpeg';
+ function drawCardBackground(){
+  const bg=ctx.createLinearGradient(0,0,W,H);
+  bg.addColorStop(0,'#062b26');bg.addColorStop(.48,'#145440');bg.addColorStop(1,'#031d1b');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  // زخرفة هندسية هادئة مرسومة برمجياً
+  ctx.save();ctx.globalAlpha=.12;ctx.strokeStyle='#e5c77f';ctx.lineWidth=2;
+  for(let y=36;y<H;y+=54){for(let x=36;x<W;x+=54){
+   ctx.beginPath();ctx.moveTo(x,y-17);ctx.lineTo(x+17,y);ctx.lineTo(x,y+17);ctx.lineTo(x-17,y);ctx.closePath();ctx.stroke();
+   ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.stroke();
+  }}ctx.restore();
+  // إطار مزدوج
+  ctx.save();ctx.strokeStyle='#d5b56d';ctx.lineWidth=5;ctx.strokeRect(34,34,W-68,H-68);
+  ctx.globalAlpha=.7;ctx.lineWidth=2;ctx.strokeRect(51,51,W-102,H-102);
+  // أقواس زخرفية في الزوايا
+  [[75,75,1,1],[W-75,75,-1,1],[75,H-75,1,-1],[W-75,H-75,-1,-1]].forEach(([x,y,sx,sy])=>{
+   ctx.beginPath();ctx.moveTo(x,y+sy*72);ctx.quadraticCurveTo(x,y,x+sx*72,y);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(x+sx*13,y+sy*52);ctx.lineTo(x+sx*52,y+sy*13);ctx.stroke();
+  });ctx.restore();
+  // محراب مركزي شفاف يترك مساحة النص واضحة
+  ctx.save();ctx.globalAlpha=.22;ctx.strokeStyle='#e8ce91';ctx.lineWidth=5;
+  ctx.beginPath();ctx.moveTo(155,1040);ctx.lineTo(155,390);ctx.quadraticCurveTo(155,205,540,180);ctx.quadraticCurveTo(925,205,925,390);ctx.lineTo(925,1040);ctx.stroke();
+  ctx.globalAlpha=.09;ctx.fillStyle='#f5e8c5';ctx.beginPath();ctx.moveTo(190,1040);ctx.lineTo(190,390);ctx.quadraticCurveTo(190,235,540,215);ctx.quadraticCurveTo(890,235,890,390);ctx.lineTo(890,1040);ctx.closePath();ctx.fill();ctx.restore();
+  // فوانيس جانبية
+  function lantern(x,y,scale){
+   ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.strokeStyle='#d9b76e';ctx.fillStyle='#e8c77e';ctx.lineWidth=3;
+   ctx.beginPath();ctx.moveTo(0,-72);ctx.lineTo(0,-40);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(-22,-38);ctx.lineTo(22,-38);ctx.lineTo(17,25);ctx.lineTo(0,43);ctx.lineTo(-17,25);ctx.closePath();ctx.fill();
+   ctx.globalAlpha=.35;ctx.fillStyle='#fff2c5';ctx.fillRect(-10,-26,20,43);ctx.restore();
+  }
+  lantern(112,245,.8);lantern(968,245,.8);
+  // ظلال مآذن وقبة أسفل البطاقة
+  ctx.save();ctx.globalAlpha=.24;ctx.fillStyle='#061b19';
+  ctx.fillRect(0,1190,W,160);
+  [115,965].forEach(x=>{ctx.fillRect(x-18,1080,36,160);ctx.beginPath();ctx.moveTo(x-29,1080);ctx.lineTo(x,1028);ctx.lineTo(x+29,1080);ctx.closePath();ctx.fill();ctx.fillRect(x-4,1000,8,35);});
+  ctx.beginPath();ctx.moveTo(350,1245);ctx.quadraticCurveTo(540,1015,730,1245);ctx.closePath();ctx.fill();ctx.fillRect(350,1245,380,105);ctx.restore();
+ }
  function drawCard(){
   if(!cardFontsReady)return;
   ctx.clearRect(0,0,W,H);
-  if(cardBackground.complete&&cardBackground.naturalWidth){
-   ctx.drawImage(cardBackground,0,0,W,H);
-  }else{
-   const bg=ctx.createLinearGradient(0,0,W,H);
-   bg.addColorStop(0,'#062d28');bg.addColorStop(.48,'#0d5140');bg.addColorStop(1,'#031f1c');
-   ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
-  }
+  drawCardBackground();
   ctx.textAlign='center';ctx.direction='rtl';ctx.fillStyle='#174334';
   ctx.shadowColor='rgba(255,250,230,.45)';ctx.shadowBlur=8;
   ctx.font='bold 62px '+fontStack();ctx.fillText('وَذَكِّرْ',W/2,405);
