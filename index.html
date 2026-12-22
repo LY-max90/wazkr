@@ -323,7 +323,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
       }
     });
   }
-  navigator.serviceWorker.register('./sw.js?v=81',{updateViaCache:'none'})
+  navigator.serviceWorker.register('./sw.js?v=82',{updateViaCache:'none'})
     .then(registration=>registration.update().catch(()=>{}))
     .catch(()=>{});
   document.addEventListener('visibilitychange',()=>{
@@ -370,34 +370,15 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)wzRefreshP
  function wrapText(value,maxWidth,font){ctx.font=font;const words=String(value||'').trim().split(/\s+/).filter(Boolean),lines=[];let line='';for(const word of words){const test=line?line+' '+word:word;if(line&&ctx.measureText(test).width>maxWidth){lines.push(line);line=word;}else line=test;}if(line)lines.push(line);return lines;}
  function drawDiacritics(line,xCenter,y,fontSize){const marks=/[\u064B-\u065F\u0670]/g;let m;ctx.save();ctx.font=fontSize+'px '+fontStack();ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillStyle='#d7b66e';const total=ctx.measureText(line).width;while((m=marks.exec(line))!==null){const before=line.slice(0,m.index),prefixWidth=ctx.measureText(before).width,markWidth=ctx.measureText(m[0]).width;ctx.fillText(m[0],xCenter+total/2-prefixWidth-markWidth/2,y);}ctx.restore();}
  function drawCardBackground(){
-  // خلفية إسلامية بسيطة ومساحة واسعة وواضحة للنص
-  const bg=ctx.createLinearGradient(0,0,W,H);
-  bg.addColorStop(0,'#f8f5eb');bg.addColorStop(.55,'#fffdf7');bg.addColorStop(1,'#f1ecdd');
-  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
-  // زخارف هندسية رقيقة في الزوايا فقط
-  ctx.save();ctx.strokeStyle='#b99a5b';ctx.lineWidth=2;ctx.globalAlpha=.42;
-  function corner(x,y,sx,sy){
-   ctx.save();ctx.translate(x,y);ctx.scale(sx,sy);
-   for(let i=0;i<3;i++){
-    const d=i*23;
-    ctx.beginPath();ctx.moveTo(0,88+d);ctx.lineTo(0,28+d);ctx.lineTo(28+d,0);ctx.lineTo(88+d,0);ctx.stroke();
-   }
-   ctx.beginPath();ctx.moveTo(18,18);ctx.lineTo(54,54);ctx.lineTo(18,90);ctx.lineTo(-18,54);ctx.closePath();ctx.stroke();
-   ctx.beginPath();ctx.arc(18,54,17,0,Math.PI*2);ctx.stroke();
-   ctx.restore();
-  }
-  corner(58,58,1,1);corner(W-58,58,-1,1);
-  corner(58,H-58,1,-1);corner(W-58,H-58,-1,-1);
+  // خلفية عادية موحّدة بلا زخارف أو تدرجات
+  ctx.fillStyle='#fffdf7';
+  ctx.fillRect(0,0,W,H);
+  // إطار رفيع وهادئ فقط
+  ctx.save();
+  ctx.strokeStyle='#d8d2c4';
+  ctx.lineWidth=2;
+  ctx.strokeRect(34,34,W-68,H-68);
   ctx.restore();
-  // إطار رفيع بلون ذهبي هادئ
-  ctx.save();ctx.strokeStyle='#b99a5b';ctx.lineWidth=3;ctx.strokeRect(34,34,W-68,H-68);
-  ctx.globalAlpha=.55;ctx.lineWidth=1.5;ctx.strokeRect(48,48,W-96,H-96);ctx.restore();
-  // فاصل زخرفي صغير أعلى وأسفل، بعيداً عن مساحة النص
-  ctx.save();ctx.strokeStyle='#b99a5b';ctx.globalAlpha=.6;ctx.lineWidth=2;
-  [118,H-118].forEach(y=>{
-   ctx.beginPath();ctx.moveTo(W/2-70,y);ctx.lineTo(W/2-14,y);ctx.lineTo(W/2,y-10);ctx.lineTo(W/2+14,y);ctx.lineTo(W/2+70,y);ctx.stroke();
-   ctx.beginPath();ctx.arc(W/2,y,4,0,Math.PI*2);ctx.stroke();
-  });ctx.restore();
  }
  function drawCard(){
   if(!cardFontsReady)return;
