@@ -347,15 +347,25 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)wzRefreshP
  const canvas=document.getElementById('wzTextCardCanvas');if(!canvas)return;
  const ctx=canvas.getContext('2d'),W=1080,H=1350,textEl=document.getElementById('wzCardText'),sourceEl=document.getElementById('wzCardSource'),statusEl=document.getElementById('wzCardFontStatus'),publishBtn=document.getElementById('wzCardPublish');
  let cardFont='Amiri',cardFontsReady=false;const fontStack=()=>'"'+cardFont+'","Amiri","Aref Ruqaa","Noto Naskh Arabic",serif;
+ let cardFontsPromise=null;
  async function loadCardFonts(){
-  let afnanLoaded=false;
-  try{const afnan=new FontFace('Afnan','url("./fonts/afnan.woff2")');await afnan.load();document.fonts.add(afnan);afnanLoaded=true;}catch(_){}
-  for(const face of ['Amiri','Aref Ruqaa','Noto Naskh Arabic']){try{await document.fonts.load('48px "'+face+'"');}catch(_){}}
-  try{await document.fonts.ready;}catch(_){}
-  cardFont=afnanLoaded?'Afnan':'Amiri';
-  cardFontsReady=true;
-  statusEl.textContent=afnanLoaded?'تم تحميل خط أفنان.':'يُستخدم ترتيب الخطوط: أميري، الرقعة، نسخ عربي.';
-  drawCard();
+  if(cardFontsPromise)return cardFontsPromise;
+  cardFontsPromise=(async()=>{
+   let afnanLoaded=false;
+   try{
+    if(typeof FontFace==='function'&&document.fonts){
+     const afnan=new FontFace('Afnan','url("./fonts/afnan.woff2")');
+     const loaded=await Promise.race([afnan.load(),new Promise(resolve=>setTimeout(()=>resolve(null),2500))]);
+     if(loaded){document.fonts.add(loaded);afnanLoaded=true;}
+    }
+   }catch(_){}
+   cardFont=afnanLoaded?'Afnan':'Amiri';
+   cardFontsReady=true;
+   statusEl.textContent=afnanLoaded?'تم تحميل خط أفنان.':'تم تجهيز البطاقة بالخط العربي البديل.';
+   drawCard();
+   return true;
+  })();
+  return cardFontsPromise;
  }
  function wrapText(value,maxWidth,font){ctx.font=font;const words=String(value||'').trim().split(/\s+/).filter(Boolean),lines=[];let line='';for(const word of words){const test=line?line+' '+word:word;if(line&&ctx.measureText(test).width>maxWidth){lines.push(line);line=word;}else line=test;}if(line)lines.push(line);return lines;}
  function drawDiacritics(line,xCenter,y,fontSize){const marks=/[\u064B-\u065F\u0670]/g;let m;ctx.save();ctx.font=fontSize+'px '+fontStack();ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillStyle='#d7b66e';const total=ctx.measureText(line).width;while((m=marks.exec(line))!==null){const before=line.slice(0,m.index),prefixWidth=ctx.measureText(before).width,markWidth=ctx.measureText(m[0]).width;ctx.fillText(m[0],xCenter+total/2-prefixWidth-markWidth/2,y);}ctx.restore();}
@@ -423,7 +433,6 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)wzRefreshP
   publishBtn.textContent='جارٍ تجهيز البطاقة...';
   setPublishStatus('جارٍ تجهيز البطاقة...');
   try{
-   try{if(document.fonts&&document.fonts.ready)await document.fonts.ready;}catch(_){}
    if(!cardFontsReady)await loadCardFonts();
    drawCard();
    let blob=null;
