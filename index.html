@@ -348,23 +348,23 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)wzRefreshP
  const ctx=canvas.getContext('2d'),W=1080,H=1350,textEl=document.getElementById('wzCardText'),sourceEl=document.getElementById('wzCardSource'),statusEl=document.getElementById('wzCardFontStatus'),publishBtn=document.getElementById('wzCardPublish');
  let cardFont='Amiri',cardFontsReady=false;const fontStack=()=>'"'+cardFont+'","Amiri","Aref Ruqaa","Noto Naskh Arabic",serif;
  let cardFontsPromise=null;
- async function loadCardFonts(){
+ function loadCardFonts(){
   if(cardFontsPromise)return cardFontsPromise;
-  cardFontsPromise=(async()=>{
-   let afnanLoaded=false;
-   try{
-    if(typeof FontFace==='function'&&document.fonts){
-     const afnan=new FontFace('Afnan','url("./fonts/afnan.woff2")');
-     const loaded=await Promise.race([afnan.load(),new Promise(resolve=>setTimeout(()=>resolve(null),2500))]);
-     if(loaded){document.fonts.add(loaded);afnanLoaded=true;}
-    }
-   }catch(_){}
-   cardFont=afnanLoaded?'Afnan':'Amiri';
-   cardFontsReady=true;
-   statusEl.textContent=afnanLoaded?'تم تحميل خط أفنان.':'تم تجهيز البطاقة بالخط العربي البديل.';
-   drawCard();
-   return true;
-  })();
+  // ارسم البطاقة فوراً بالخطوط الاحتياطية؛ لا تجعل تنزيل أي خط شرطاً لظهور المعاينة.
+  cardFontsReady=true;
+  cardFont='Amiri';
+  statusEl.textContent='المعاينة جاهزة بالخط العربي البديل.';
+  drawCard();
+  cardFontsPromise=Promise.resolve(true);
+  // تحميل خط أفنان تحسين اختياري فقط، وإذا اكتمل نعيد الرسم دون تعطيل الواجهة.
+  try{
+   if(typeof FontFace==='function'&&document.fonts){
+    const face=new FontFace('Afnan','url("./fonts/afnan.woff2")');
+    Promise.race([face.load(),new Promise(resolve=>setTimeout(()=>resolve(null),2500))])
+     .then(loaded=>{if(loaded){document.fonts.add(loaded);cardFont='Afnan';drawCard();statusEl.textContent='تم تحميل خط أفنان.';}})
+     .catch(()=>{});
+   }
+  }catch(_){}
   return cardFontsPromise;
  }
  function wrapText(value,maxWidth,font){ctx.font=font;const words=String(value||'').trim().split(/\s+/).filter(Boolean),lines=[];let line='';for(const word of words){const test=line?line+' '+word:word;if(line&&ctx.measureText(test).width>maxWidth){lines.push(line);line=word;}else line=test;}if(line)lines.push(line);return lines;}
