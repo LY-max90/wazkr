@@ -92,7 +92,7 @@ public class FacebookAutoPublishService extends AccessibilityService {
                 finishAttempt(true);
                 return;
             }
-            if (now - clickSentAt < 2400) return;
+            if (now - clickSentAt < 800) return;
 
             // Retry only while the same composer is still present and its final
             // publish control is still visible/enabled. Never retry after a
@@ -124,12 +124,26 @@ public class FacebookAutoPublishService extends AccessibilityService {
         AccessibilityNodeInfo root = null;
         int windowId = -1;
         String pkg = "";
-        for (WindowRoot item : roots) {
-            if (getPackageName().equals(item.packageName)) {
-                root = item.root;
-                windowId = item.windowId;
-                pkg = item.packageName;
-                if (root != null) break;
+
+        // Once text insertion has been verified, keep publishing in that same
+        // Facebook window instead of accidentally selecting another window.
+        if (activeWindowId >= 0) {
+            AccessibilityNodeInfo preferredRoot = findRootForWindow(activeWindowId);
+            if (preferredRoot != null
+                    && getPackageName().equals(packageName(preferredRoot))) {
+                root = preferredRoot;
+                windowId = activeWindowId;
+                pkg = packageName(preferredRoot);
+            }
+        }
+        if (root == null) {
+            for (WindowRoot item : roots) {
+                if (getPackageName().equals(item.packageName)) {
+                    root = item.root;
+                    windowId = item.windowId;
+                    pkg = item.packageName;
+                    if (root != null) break;
+                }
             }
         }
         if (root == null) {
@@ -571,7 +585,7 @@ public class FacebookAutoPublishService extends AccessibilityService {
 
         String message = confirmed
                 ? "ظهرت رسالة تأكيد صريحة من فيسبوك تفيد بنشر المنشور."
-                : "أُرسلت نقرة واحدة، لكن لم تظهر رسالة تأكيد صريحة من فيسبوك. نتيجة النشر غير مؤكدة؛ تحقق من الصفحة قبل إعادة المحاولة.";
+                : "لم تظهر رسالة تأكيد صريحة من فيسبوك بعد محاولات الضغط. نتيجة النشر غير مؤكدة؛ تحقق من الصفحة قبل إعادة المحاولة.";
         Toast.makeText(this, message, Toast.LENGTH_LONG).show();
         Log.i("WazkrFacebook", "PUBLISH_FINISH confirmed=" + confirmed);
         if (confirmed) {
