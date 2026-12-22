@@ -75,7 +75,8 @@ jobs:
           test -x "$APKSIGNER"
           test -x "$AAPT2"
 
-          SIGNER_CERT=$("$APKSIGNER" verify --verbose --print-certs "$APK_PATH" | sed -n 's/.*Signer #1 certificate SHA-256 digest: //p' | head -n 1 | tr -d ':' | tr '[:lower:]' '[:upper:]')
+          SIGNER_OUTPUT=$("$APKSIGNER" verify --verbose --print-certs "$APK_PATH" 2>&1)
+          SIGNER_CERT=$(printf '%s\n' "$SIGNER_OUTPUT" | grep -Eio '([0-9a-f]{2}:){31}[0-9a-f]{2}' | head -n 1 | tr -d ':' | tr '[:lower:]' '[:upper:]')
           test -n "$SIGNER_CERT"
           if [ "$SIGNER_CERT" != "$EXPECTED_SIGNER_CERT" ]; then
             echo "::error::Built APK certificate differs from v1.5.4. Release blocked."
