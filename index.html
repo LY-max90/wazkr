@@ -346,7 +346,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)wzRefreshP
 (function(){
  const canvas=document.getElementById('wzTextCardCanvas');if(!canvas)return;
  const ctx=canvas.getContext('2d'),W=1080,H=1350,textEl=document.getElementById('wzCardText'),sourceEl=document.getElementById('wzCardSource'),statusEl=document.getElementById('wzCardFontStatus'),publishBtn=document.getElementById('wzCardPublish');
- let cardFont='Amiri',cardFontsReady=false;const fontStack=()=>'"'+cardFont+'","Amiri","Aref Ruqaa","Noto Naskh Arabic",serif;
+ let cardFont='Amiri',cardFontsReady=false;const fontStack=()=>'"'+cardFont+'","Amiri","Aref Ruqaa","Noto Naskh Arabic",serif';
  let cardFontsPromise=null;
  function loadCardFonts(){
   if(cardFontsPromise)return cardFontsPromise;
