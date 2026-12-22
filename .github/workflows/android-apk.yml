@@ -59,8 +59,10 @@ jobs:
           echo "EXPECTED_SIGNER_CERT=$OLD_CERT" >> "$GITHUB_ENV"
       - name: Build universal release APK
         run: gradle --no-daemon -p android :app:assembleRelease
-      - name: Add legacy updater-compatible APK filename
-        run: cp android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/apk/release/app-debug.apk
+      - name: Add download-friendly and legacy APK filenames
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/apk/release/app-debug.apk
+          cp android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/apk/release/Wazkr.apk
       - name: Verify APK integrity, package ID, version, and signing certificate
         env:
           APK_PATH: android/app/build/outputs/apk/release/app-release.apk
@@ -108,6 +110,7 @@ jobs:
           path: |
             android/app/build/outputs/apk/release/app-release.apk
             android/app/build/outputs/apk/release/app-debug.apk
+            android/app/build/outputs/apk/release/Wazkr.apk
           if-no-files-found: error
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
@@ -116,6 +119,5 @@ jobs:
           name: وَذَكِّرْ ${{ env.VERSION_NAME }} (build ${{ env.VERSION_CODE }})
           body: "APK verified: package/version metadata and SHA-256 signing certificate match v1.5.4. Signed with the same persistent project key."
           files: |
-            android/app/build/outputs/apk/release/app-release.apk
-            android/app/build/outputs/apk/release/app-debug.apk
+            android/app/build/outputs/apk/release/Wazkr.apk
           fail_on_unmatched_files: true
