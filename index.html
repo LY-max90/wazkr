@@ -65,7 +65,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #c6a45b55;border-color
 
 @font-face{font-family:'Afnan';src:url('./fonts/afnan.woff2') format('woff2');font-display:swap}
 .wz-card-preview-wrap{background:#fffdf7}.wz-card-preview-title{text-align:center;color:var(--green);font-weight:800;margin:2px 0 12px}
-#wzTextCardCanvas{display:block;width:100%;height:auto;max-width:540px;margin:0 auto 14px;border-radius:10px;box-shadow:0 5px 22px #102f2526}
+#wzTextCardCanvas{display:block;width:100%;height:auto;max-width:540px;margin:0 auto 14px;border-radius:10px;box-shadow:0 5px 22px #102f2526;background:transparent!important}
 </style>
 <link rel="stylesheet" href="theme-gold.css?v=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap">
@@ -124,8 +124,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid #c6a45b55;border-color
 <section id="textCardMaker" class="hidden">
  <h2>صانع البطاقة النصية</h2><p class="muted">اكتب النص وشاهد البطاقة مباشرة قبل مشاركتها.</p>
  <div class="card"><label for="wzCardText">نص البطاقة</label><textarea id="wzCardText" maxlength="420" placeholder="اكتب الذكر أو الدعاء هنا...">ألا بذكر الله تطمئن القلوب</textarea><label for="wzCardSource">المصدر أو التذييل (اختياري)</label><input id="wzCardSource" maxlength="100" placeholder="مثلاً: سورة الرعد — الآية 28"><div class="muted" id="wzCardFontStatus">جارٍ تجهيز الخطوط العربية...</div></div>
- <div class="card wz-card-preview-wrap"><div class="wz-card-preview-title">معاينة البطاقة</div><canvas id="wzTextCardCanvas" width="1080" height="1350" aria-label="معاينة البطاقة النصية"></canvas><button class="primary" id="wzCardPublish" type="button">نشر على فيسبوك</button><p class="muted">سيتم تجهيز صورة PNG ثم فتح فيسبوك لإكمال النشر يدويًا. لا يتم النشر تلقائيًا.</p></div>
- <p class="muted" id="wzCardDesignVersion" data-design-version="1.6.2" style="text-align:center;font-size:13px;margin:8px 0 16px;padding:8px;border:1px solid #c6a45b66;border-radius:10px">نسخة صانع البطاقة: 1.6.2 | المصدر: main | تحديث 22 ديسمبر 2026</p>
+ <div class="card wz-card-preview-wrap"><div class="wz-card-preview-title">معاينة البطاقة</div><canvas id="wzTextCardCanvas" width="1080" height="1350" data-card-renderer="1.6.3" aria-label="معاينة البطاقة النصية"></canvas><button class="primary" id="wzCardPublish" type="button">نشر على فيسبوك</button><p class="muted">سيتم تجهيز صورة PNG ثم فتح فيسبوك لإكمال النشر يدويًا. لا يتم النشر تلقائيًا.</p></div>
+ <p class="muted" id="wzCardDesignVersion" data-design-version="1.6.3" style="text-align:center;font-size:13px;margin:8px 0 16px;padding:8px;border:1px solid #c6a45b66;border-radius:10px">نسخة صانع البطاقة: 1.6.3 | المصدر: main | تحديث 22 ديسمبر 2026</p>
  <button class="secondary" style="width:100%;margin-bottom:14px" onclick="showTab('home')">العودة إلى الرئيسية</button>
 </section>
 <section id="settings" class="hidden">
@@ -346,7 +346,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)wzRefreshP
 (function(){
  const canvas=document.getElementById('wzTextCardCanvas');if(!canvas)return;
  const ctx=canvas.getContext('2d'),W=1080,H=1350,textEl=document.getElementById('wzCardText'),sourceEl=document.getElementById('wzCardSource'),statusEl=document.getElementById('wzCardFontStatus'),publishBtn=document.getElementById('wzCardPublish');
- let cardFont='Amiri',cardFontsReady=false;const fontStack=()=>'"Afnan","Amiri","Aref Ruqaa","Noto Naskh Arabic",serif;
+ let cardFont='Amiri',cardFontsReady=false;const fontStack=()=>'"'+cardFont+'","Amiri","Aref Ruqaa","Noto Naskh Arabic",serif;
  async function loadCardFonts(){
   let afnanLoaded=false;
   try{const afnan=new FontFace('Afnan','url("./fonts/afnan.woff2")');await afnan.load();document.fonts.add(afnan);afnanLoaded=true;}catch(_){}
