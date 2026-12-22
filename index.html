@@ -65,10 +65,10 @@ input:focus,select:focus,textarea:focus{outline:2px solid #c6a45b55;border-color
 
 @font-face{font-family:'Afnan';src:url('./fonts/afnan.woff2') format('woff2');font-display:swap}
 .wz-card-preview-wrap{background:#fffdf7}.wz-card-preview-title{text-align:center;color:var(--green);font-weight:800;margin:2px 0 12px}
-#wzTextCardCanvas{display:block;width:100%;height:auto;max-width:540px;margin:0 auto 14px;border-radius:10px;box-shadow:0 5px 22px #102f2526;background:#103d32}
+#wzTextCardCanvas{display:block;width:100%;height:auto;max-width:540px;margin:0 auto 14px;border-radius:10px;box-shadow:0 5px 22px #102f2526}
 </style>
 <link rel="stylesheet" href="theme-gold.css?v=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap">
 </head>
 <body>
 <header><div class="top"><div><div class="brand">وذكر</div><div class="sub">منصة تنظيم الذكر والنشر الإسلامي</div></div><span class="pill" id="wzDatePill">التاريخ الهجري والميلادي</span></div></header>
@@ -346,15 +346,21 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)wzRefreshP
 (function(){
  const canvas=document.getElementById('wzTextCardCanvas');if(!canvas)return;
  const ctx=canvas.getContext('2d'),W=1080,H=1350,textEl=document.getElementById('wzCardText'),sourceEl=document.getElementById('wzCardSource'),statusEl=document.getElementById('wzCardFontStatus'),publishBtn=document.getElementById('wzCardPublish');
- let cardFont='Amiri';const fontStack=()=>'"'+cardFont+'","Amiri","Aref Ruqaa",serif;
+ let cardFont='Amiri',cardFontsReady=false;const fontStack=()=>'"Afnan","Amiri","Aref Ruqaa","Noto Naskh Arabic",serif;
  async function loadCardFonts(){
-  try{const afnan=new FontFace('Afnan','url("./fonts/afnan.woff2")');await afnan.load();document.fonts.add(afnan);cardFont='Afnan';}catch(_){cardFont='Amiri';}
-  try{await document.fonts.load('48px Amiri');}catch(_){}try{await document.fonts.load('48px "Aref Ruqaa"');}catch(_){}try{await document.fonts.ready;}catch(_){}
-  statusEl.textContent=cardFont==='Afnan'?'تم تحميل خط أفنان.':'يُستخدم خط أميري مع بديل Aref Ruqaa عند الحاجة.';drawCard();
+  let afnanLoaded=false;
+  try{const afnan=new FontFace('Afnan','url("./fonts/afnan.woff2")');await afnan.load();document.fonts.add(afnan);afnanLoaded=true;}catch(_){}
+  for(const face of ['Amiri','Aref Ruqaa','Noto Naskh Arabic']){try{await document.fonts.load('48px "'+face+'"');}catch(_){}}
+  try{await document.fonts.ready;}catch(_){}
+  cardFont=afnanLoaded?'Afnan':'Amiri';
+  cardFontsReady=true;
+  statusEl.textContent=afnanLoaded?'تم تحميل خط أفنان.':'يُستخدم ترتيب الخطوط: أميري، الرقعة، نسخ عربي.';
+  drawCard();
  }
  function wrapText(value,maxWidth,font){ctx.font=font;const words=String(value||'').trim().split(/\s+/).filter(Boolean),lines=[];let line='';for(const word of words){const test=line?line+' '+word:word;if(line&&ctx.measureText(test).width>maxWidth){lines.push(line);line=word;}else line=test;}if(line)lines.push(line);return lines;}
  function drawDiacritics(line,xCenter,y,fontSize){const marks=/[\u064B-\u065F\u0670]/g;let m;ctx.save();ctx.font=fontSize+'px '+fontStack();ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillStyle='#d7b66e';const total=ctx.measureText(line).width;while((m=marks.exec(line))!==null){const before=line.slice(0,m.index),prefixWidth=ctx.measureText(before).width,markWidth=ctx.measureText(m[0]).width;ctx.fillText(m[0],xCenter+total/2-prefixWidth-markWidth/2,y);}ctx.restore();}
  function drawCard(){
+  if(!cardFontsReady){return;}
   ctx.clearRect(0,0,W,H);
   const bg=ctx.createLinearGradient(0,0,W,H);
   bg.addColorStop(0,'#062d28');bg.addColorStop(.48,'#0d5140');bg.addColorStop(1,'#031f1c');
@@ -418,6 +424,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)wzRefreshP
   setPublishStatus('جارٍ تجهيز البطاقة...');
   try{
    try{if(document.fonts&&document.fonts.ready)await document.fonts.ready;}catch(_){}
+   if(!cardFontsReady)await loadCardFonts();
+   drawCard();
    let blob=null;
    if(typeof canvas.toBlob==='function'){
     blob=await new Promise((resolve,reject)=>{
