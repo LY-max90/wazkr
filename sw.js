@@ -1,4 +1,4 @@
-const CACHE="wazkr-v73";
+const CACHE="wazkr-v74";
 const FILES=["./","./index.html","./manifest.json","./extras.js","./hadith-qudsi.js","./features.js","./enhancements.js","./prayer-times.js","./theme-gold.css","./icon.svg"];
 
 self.addEventListener("install",event=>{
