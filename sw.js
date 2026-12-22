@@ -1,5 +1,5 @@
-const CACHE="wazkr-v77";
-const FILES=["./","./index.html","./manifest.json","./extras.js","./hadith-qudsi.js","./features.js","./enhancements.js","./prayer-times.js","./theme-gold.css","./icon.svg"];
+const CACHE="wazkr-v78";
+const FILES=["./","./index.html","./manifest.json","./extras.js","./hadith-qudsi.js","./features.js","./enhancements.js","./prayer-times.js","./theme-gold.css","./icon.svg","./images/wazkr-card-background.svg"];
 
 self.addEventListener("install",event=>{
   event.waitUntil(
