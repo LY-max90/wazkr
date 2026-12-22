@@ -88,9 +88,32 @@ public class FacebookAutoPublishService extends AccessibilityService {
         if (handled || gesturePending) return;
         long now = System.currentTimeMillis();
         if (awaitingClickCheck) {
-            if (now - clickSentAt < 3000) return;
-            finishAttempt(hasExplicitPublishSuccessAcrossWindows());
-            return;
+            if (hasExplicitPublishSuccessAcrossWindows()) {
+                finishAttempt(true);
+                return;
+            }
+            if (now - clickSentAt < 2400) return;
+
+            // Retry only while the same composer is still present and its final
+            // publish control is still visible/enabled. Never retry after a
+            // transition away from the composer, to avoid duplicate posts.
+            AccessibilityNodeInfo retryRoot = findRootForWindow(activeWindowId);
+            int[] retryInspected = new int[]{0};
+            StringBuilder retryCandidates = new StringBuilder();
+            AccessibilityNodeInfo retryTarget = retryRoot == null ? null
+                    : findPublishNode(retryRoot, retryInspected, retryCandidates);
+            if (retryTarget != null && retryTarget.isVisibleToUser()
+                    && retryTarget.isEnabled() && attempts < 5
+                    && now - armedAt < 12000) {
+                awaitingClickCheck = false;
+                gesturePending = false;
+                lastAttempt = now - 800;
+                Log.w("WazkrFacebook", "PUBLISH_RETRY sameComposer=true attempt=" + attempts
+                        + " windowId=" + activeWindowId + " every=800ms");
+            } else {
+                finishAttempt(false);
+                return;
+            }
         }
         if (armedAt == 0) armedAt = now;
         if (now - armedAt < 1200 || now - lastAttempt < 800) return;
