@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">
+<defs>
+ <linearGradient id="green" x2="1" y2="1"><stop stop-color="#032d25"/><stop offset=".55" stop-color="#07513d"/><stop offset="1" stop-color="#01251f"/></linearGradient>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff0ad"/><stop offset=".45" stop-color="#d5a94e"/><stop offset="1" stop-color="#80551d"/></linearGradient>
+ <radialGradient id="paper"><stop stop-color="#fff9e9"/><stop offset="1" stop-color="#e8d8b6"/></radialGradient>
+ <pattern id="geo" width="72" height="72" patternUnits="userSpaceOnUse"><path d="M36 2 70 36 36 70 2 36Z M36 15 57 36 36 57 15 36Z" fill="none" stroke="#d6ad58" stroke-width="2" opacity=".42"/><circle cx="36" cy="36" r="5" fill="#d6ad58" opacity=".45"/></pattern>
+ <filter id="shadow"><feGaussianBlur stdDeviation="12"/></filter>
+</defs>
+<rect width="1080" height="1350" fill="url(#green)"/>
+<rect width="1080" height="245" fill="url(#geo)"/>
+<rect x="0" y="0" width="1080" height="1350" fill="none" stroke="url(#gold)" stroke-width="18"/>
+<rect x="18" y="18" width="1044" height="1314" fill="none" stroke="#f5d887" stroke-width="3"/>
+<path d="M42 615V300 Q42 175 190 138 Q540 -10 890 138 Q1038 175 1038 300V615 L985 615V310 Q985 220 875 190 Q540 48 205 190 Q95 220 95 310V615Z" fill="url(#gold)" opacity=".98"/>
+<path d="M74 618V307 Q74 205 205 166 Q540 24 875 166 Q1006 205 1006 307V618Z" fill="url(#paper)" stroke="#9b702c" stroke-width="8"/>
+<path d="M108 620V316 Q108 230 220 198 Q540 68 860 198 Q972 230 972 316V620" fill="none" stroke="#d0a34b" stroke-width="5"/>
+<rect x="95" y="285" width="890" height="760" fill="url(#paper)" opacity=".96"/>
+<rect x="110" y="300" width="860" height="730" fill="none" stroke="#d9bd7d" stroke-width="2" opacity=".65"/>
+<rect x="0" y="0" width="1080" height="100" fill="url(#geo)" opacity=".75"/>
+<!-- lanterns -->
+<g stroke="url(#gold)" stroke-width="8" fill="#0b4938">
+ <path d="M78 0V112 M1002 0V112" fill="none" stroke-width="5"/>
+ <path d="M45 120 Q90 75 135 120 L125 245 Q90 285 55 245Z M945 120 Q990 75 1035 120 L1025 245 Q990 285 955 245Z"/>
+ <path d="M58 142H122 M52 220H128 M958 142H1022 M952 220H1028" fill="none" stroke-width="4"/>
+ <path d="M90 110V260 M990 110V260" stroke="#f9dc87" stroke-width="3"/>
+ <path d="M90 260l-15 25h30z M990 260l-15 25h30z" fill="url(#gold)"/>
+</g>
+<g fill="#fff2bd" opacity=".9"><ellipse cx="90" cy="190" rx="23" ry="48" filter="url(#shadow)"/><ellipse cx="990" cy="190" rx="23" ry="48" filter="url(#shadow)"/></g>
+<!-- mosque silhouette -->
+<g fill="#b9a77d" opacity=".48">
+ <path d="M140 1175V1090h35v-95h18v95h35v85 M850 1175V1090h35v-95h18v95h35v85"/>
+ <path d="M315 1175V1100q0-90 90-115q90 25 90 115v75 M585 1175V1100q0-90 90-115q90 25 90 115v75"/>
+ <path d="M420 1175V1030q0-120 120-165q120 45 120 165v145"/>
+ <path d="M525 865q15-40 15-58q0 18 15 58" fill="none" stroke="#b9a77d" stroke-width="10"/>
+ <path d="M533 795q7-15 7-32q0 17 7 32" fill="none" stroke="#b9a77d" stroke-width="8"/>
+ <path d="M0 1190Q270 1135 540 1190T1080 1190V1280H0Z"/>
+</g>
+<!-- lower green base -->
+<path d="M0 1240 Q220 1195 420 1240T820 1240T1080 1225V1350H0Z" fill="url(#green)" stroke="url(#gold)" stroke-width="10"/>
+<!-- Quran stand left -->
+<g transform="translate(58 1160)">
+ <path d="M0 115L180 80L260 132L78 174Z" fill="#50341c" stroke="#d3a34b" stroke-width="7"/>
+ <path d="M18 14L170 0L242 80L88 102Z" fill="#07503d" stroke="url(#gold)" stroke-width="8"/>
+ <path d="M42 28L166 17L216 72L92 87Z" fill="none" stroke="#f1d27f" stroke-width="4"/>
+ <path d="M125 23l-12 60 M77 50l95-12 M100 28l40 53" stroke="#d9b35e" stroke-width="3" fill="none"/>
+</g>
+<!-- right lantern -->
+<g transform="translate(880 1110)" stroke="url(#gold)" stroke-width="8" fill="#0a4937">
+ <path d="M65 0V55 M20 65Q65 20 110 65L100 180Q65 220 30 180Z"/>
+ <path d="M28 92H102M25 158H105M65 60V194" fill="none" stroke-width="4"/>
+ <path d="M65 220l-18 26h36z" fill="url(#gold)"/>
+ <ellipse cx="65" cy="130" rx="20" ry="42" fill="#fff0b1" opacity=".9" stroke="none"/>
+</g>
+<rect x="30" y="30" width="1020" height="1290" fill="none" stroke="#f0d58d" stroke-width="2" opacity=".75"/>
+</svg>
