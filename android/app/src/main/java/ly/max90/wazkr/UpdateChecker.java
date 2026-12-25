@@ -35,7 +35,7 @@ public final class UpdateChecker {
    PackageInfo pi=a.getPackageManager().getPackageInfo(a.getPackageName(),0);
    if(compare(tag,pi.versionName==null?"0":pi.versionName)<=0)return;
    JSONArray assets=rel.optJSONArray("assets"); String apk=null;
-   if(assets!=null){String fallback=null;for(int i=0;i<assets.length();i++){JSONObject x=assets.getJSONObject(i);String name=x.optString("name","");String url=x.optString("browser_download_url","");if(!url.startsWith("https://github.com/"))continue;if("app-release.apk".equalsIgnoreCase(name)){apk=url;break;}if("app-debug.apk".equalsIgnoreCase(name))fallback=url;else if(name.toLowerCase(java.util.Locale.ROOT).endsWith(".apk")&&fallback==null)fallback=url;}if(apk==null)apk=fallback;}
+   if(assets!=null){String fallback=null;for(int i=0;i<assets.length();i++){JSONObject x=assets.getJSONObject(i);String name=x.optString("name","");String url=x.optString("browser_download_url","");if(!url.startsWith("https://github.com/"))continue;if("Wazkr.apk".equalsIgnoreCase(name)){apk=url;break;}if("app-release.apk".equalsIgnoreCase(name))fallback=url;else if("app-debug.apk".equalsIgnoreCase(name)&&fallback==null)fallback=url;else if(name.toLowerCase(java.util.Locale.ROOT).endsWith(".apk")&&fallback==null)fallback=url;}if(apk==null)apk=fallback;}
    if(apk==null||!apk.startsWith("https://github.com/"))return;
    final String u=apk; a.runOnUiThread(()->dialog(a,tag,u));
   }catch(Exception ignored){}finally{if(c!=null)c.disconnect();}
