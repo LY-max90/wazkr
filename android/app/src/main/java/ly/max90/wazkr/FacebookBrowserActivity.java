@@ -35,10 +35,33 @@ public class FacebookBrowserActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private static final String START = "https://m.facebook.com/";
     public static final String ACTION_FACEBOOK_POST_CLICKED = "ly.max90.wazkr.FACEBOOK_POST_CLICKED";
+    private boolean postReceiverRegistered = false;
+    private final android.content.BroadcastReceiver postReceiver = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(android.content.Context context, Intent intent) {
+            if (intent == null || !ACTION_FACEBOOK_POST_CLICKED.equals(intent.getAction())) return;
+            getWindow().clearFlags(
+                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON |
+                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED |
+                WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+            );
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                setShowWhenLocked(false);
+                setTurnScreenOn(false);
+            }
+            finish();
+        }
+    };
     private boolean domPublishClickSent = false;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        IntentFilter postFilter = new IntentFilter(ACTION_FACEBOOK_POST_CLICKED);
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(postReceiver, postFilter, android.content.Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(postReceiver, postFilter);
+        }
+        postReceiverRegistered = true;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true);
             setTurnScreenOn(true);
@@ -378,6 +401,15 @@ public class FacebookBrowserActivity extends Activity {
 
     @Override protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
+        if (postReceiverRegistered) {
+            try {
+                unregisterReceiver(postReceiver);
+            } catch (IllegalArgumentException ignored) {
+                android.util.Log.w("WazkrFacebook", "Post receiver was already unregistered.");
+            } finally {
+                postReceiverRegistered = false;
+            }
+        }
         if (browser != null) browser.destroy();
         super.onDestroy();
     }
