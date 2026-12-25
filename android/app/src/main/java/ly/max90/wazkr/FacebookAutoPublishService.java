@@ -24,6 +24,15 @@ public class FacebookAutoPublishService extends AccessibilityService {
     private boolean gesturePending = false;
     private boolean awaitingClickCheck = false;
     private boolean gestureFallbackUsed = false;
+    private boolean publishCloseScheduled = false;
+    private final Runnable publishCloseRunnable = new Runnable() {
+        @Override public void run() {
+            if (publishCloseScheduled) {
+                Log.i("WazkrFacebook", "PUBLISH_CLOSE_TIMER elapsedMs=25000; closing Facebook page.");
+                finishAttempt(false, true);
+            }
+        }
+    };
     private boolean pasteVerificationPending = false;
     private long clickSentAt = 0;
     private long lastAttempt = 0;
@@ -73,6 +82,8 @@ public class FacebookAutoPublishService extends AccessibilityService {
         SharedPreferences prefs = getSharedPreferences("wazkr_auto", MODE_PRIVATE);
         if (!prefs.getBoolean("armed", false) || !prefs.getBoolean("prepared_post_ready", false)) {
             handled = false;
+            publishCloseScheduled = false;
+            handler.removeCallbacks(publishCloseRunnable);
             gesturePending = false;
             awaitingClickCheck = false;
             gestureFallbackUsed = false;
@@ -89,9 +100,10 @@ public class FacebookAutoPublishService extends AccessibilityService {
         long now = System.currentTimeMillis();
         if (awaitingClickCheck) {
             if (hasExplicitPublishSuccessAcrossWindows()) {
-                finishAttempt(true);
+                Log.i("WazkrFacebook", "PUBLISH_SUCCESS_SIGNAL detected; keeping page open until 25-second timer.");
                 return;
             }
+            if (publishCloseScheduled) return;
             if (now - clickSentAt < 800) return;
 
             // Retry only while the same composer is still present and its final
@@ -177,6 +189,7 @@ public class FacebookAutoPublishService extends AccessibilityService {
             activeWindowPackage = pkg;
             awaitingClickCheck = true;
             clickSentAt = System.currentTimeMillis();
+            scheduleFacebookCloseAfterPublish();
             return;
         }
         if (!gestureFallbackUsed) {
@@ -497,6 +510,14 @@ public class FacebookAutoPublishService extends AccessibilityService {
                 + ",visible=" + node.isVisibleToUser();
     }
 
+    private void scheduleFacebookCloseAfterPublish() {
+        if (publishCloseScheduled) return;
+        publishCloseScheduled = true;
+        handler.removeCallbacks(publishCloseRunnable);
+        handler.postDelayed(publishCloseRunnable, 25000);
+        Log.i("WazkrFacebook", "PUBLISH_CLOSE_TIMER scheduled delayMs=25000");
+    }
+
     private boolean tapNodeByGesture(AccessibilityNodeInfo node) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N || node == null) return false;
         Rect bounds = new Rect();
@@ -514,6 +535,7 @@ public class FacebookAutoPublishService extends AccessibilityService {
                 gesturePending = false;
                 awaitingClickCheck = true;
                 clickSentAt = System.currentTimeMillis();
+                scheduleFacebookCloseAfterPublish();
             }
             @Override public void onCancelled(GestureDescription gesture) {
                 gesturePending = false;
@@ -569,6 +591,12 @@ public class FacebookAutoPublishService extends AccessibilityService {
     }
 
     private void finishAttempt(boolean confirmed) {
+        finishAttempt(confirmed, confirmed);
+    }
+
+    private void finishAttempt(boolean confirmed, boolean closePage) {
+        handler.removeCallbacks(publishCloseRunnable);
+        publishCloseScheduled = false;
         handled = true;
         awaitingClickCheck = false;
         gesturePending = false;
@@ -585,10 +613,12 @@ public class FacebookAutoPublishService extends AccessibilityService {
 
         String message = confirmed
                 ? "ظهرت رسالة تأكيد صريحة من فيسبوك تفيد بنشر المنشور."
-                : "لم تظهر رسالة تأكيد صريحة من فيسبوك بعد محاولات الضغط. نتيجة النشر غير مؤكدة؛ تحقق من الصفحة قبل إعادة المحاولة.";
+                : closePage
+                    ? "انتهت مهلة 25 ثانية بعد الضغط على نشر. تم إغلاق صفحة فيسبوك؛ تحقق من ظهور المنشور."
+                    : "لم تظهر رسالة تأكيد صريحة من فيسبوك بعد محاولات الضغط. نتيجة النشر غير مؤكدة؛ تحقق من الصفحة قبل إعادة المحاولة.";
         Toast.makeText(this, message, Toast.LENGTH_LONG).show();
-        Log.i("WazkrFacebook", "PUBLISH_FINISH confirmed=" + confirmed);
-        if (confirmed) {
+        Log.i("WazkrFacebook", "PUBLISH_FINISH confirmed=" + confirmed + " closePage=" + closePage);
+        if (closePage) {
             Intent done = new Intent(FacebookBrowserActivity.ACTION_FACEBOOK_POST_CLICKED);
             done.setPackage(getPackageName());
             sendBroadcast(done);
