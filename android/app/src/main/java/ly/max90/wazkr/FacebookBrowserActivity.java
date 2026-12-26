@@ -330,10 +330,48 @@ public class FacebookBrowserActivity extends Activity {
             if ("CLICK_SENT".equals(result)) {
                 domPublishClickSent = true;
                 getSharedPreferences("wazkr_auto", MODE_PRIVATE).edit().putBoolean("armed", false).apply();
-                status.setText("أرسل المتصفح ضغطة واحدة إلى زر «نشر». هذا ليس تأكيداً للنشر؛ تحقق من ظهور المنشور في صفحتك.");
-                android.util.Log.i("WazkrFacebook", "DOM_PUBLISH_SINGLE_CLICK_SENT; success_not_assumed");
+                status.setText("تم الضغط على «نشر». أنتظر تأكيد فيسبوك لإغلاق الصفحة...");
+                android.util.Log.i("WazkrFacebook", "DOM_PUBLISH_SINGLE_CLICK_SENT; waiting_for_explicit_confirmation");
+                checkDomPublishConfirmation(0);
             } else if (!domPublishClickSent) {
                 handler.postDelayed(() -> tryDomPublishOnce(poll + 1), 600);
+            }
+        });
+    }
+
+    // DOM fallback must confirm the actual Facebook success message before closing.
+    // This is a short polling check, not a fixed-delay close timer.
+    private void checkDomPublishConfirmation(int poll) {
+        if (browser == null || isFinishing() || isDestroyed() || !domPublishClickSent) return;
+        if (poll >= 60) {
+            android.util.Log.w("WazkrFacebook", "DOM_PUBLISH_CONFIRMATION_TIMEOUT polls=" + poll
+                    + "; page remains open because success was not confirmed.");
+            status.setText("لم يظهر تأكيد النشر من فيسبوك؛ أبقيت الصفحة مفتوحة للتحقق يدوياً.");
+            return;
+        }
+        String js = "(function(){"
+                + "var t=(document.body&&document.body.innerText||'').replace(/\\s+/g,' ').toLowerCase();"
+                + "var ok=['تم نشر منشورك','تمت مشاركة منشورك','تم نشر منشورك بنجاح',"
+                + "'تمت مشاركة منشورك بنجاح','your post has been published',"
+                + "'your post was published','post published','your post is now published'];"
+                + "return ok.some(function(x){return t.indexOf(x)!==-1;})?'CONFIRMED':'WAITING';"
+                + "})()";
+        browser.evaluateJavascript(js, value -> {
+            String result = value == null ? "" : value.replace("\\"", "");
+            if ("CONFIRMED".equals(result)) {
+                android.util.Log.i("WazkrFacebook", "DOM_PUBLISH_SUCCESS_CONFIRMED; closing activity.");
+                getWindow().clearFlags(
+                        WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON |
+                        WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED |
+                        WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+                );
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                    setShowWhenLocked(false);
+                    setTurnScreenOn(false);
+                }
+                finish();
+            } else {
+                handler.postDelayed(() -> checkDomPublishConfirmation(poll + 1), 500);
             }
         });
     }
