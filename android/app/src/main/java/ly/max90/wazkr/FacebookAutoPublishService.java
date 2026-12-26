@@ -589,11 +589,10 @@ public class FacebookAutoPublishService extends AccessibilityService {
                 : "لم تظهر رسالة تأكيد صريحة من فيسبوك بعد محاولات الضغط. نتيجة النشر غير مؤكدة؛ تحقق من الصفحة قبل إعادة المحاولة.";
         Toast.makeText(this, message, Toast.LENGTH_LONG).show();
         Log.i("WazkrFacebook", "PUBLISH_FINISH confirmed=" + confirmed);
-        if (confirmed) {
-            Intent done = new Intent(FacebookBrowserActivity.ACTION_FACEBOOK_POST_CLICKED);
-            done.setPackage(getPackageName());
-            sendBroadcast(done);
-        }
+        Intent done = new Intent(FacebookBrowserActivity.ACTION_FACEBOOK_POST_CLICKED);
+        done.setPackage(getPackageName());
+        done.putExtra(FacebookBrowserActivity.EXTRA_PUBLISH_CONFIRMED, confirmed);
+        sendBroadcast(done);
     }
 
     private String normalize(CharSequence value) {
