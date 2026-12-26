@@ -372,7 +372,7 @@ public class FacebookBrowserActivity extends Activity {
                 + "return ok.some(function(x){return t.indexOf(x)!==-1;})?'CONFIRMED':'WAITING';"
                 + "})()";
         browser.evaluateJavascript(js, value -> {
-            String result = value == null ? "" : value.replace("\\"", "");
+            String result = value == null ? "" : value.replace("\"", "");
             if ("CONFIRMED".equals(result)) {
                 android.util.Log.i("WazkrFacebook", "DOM_PUBLISH_SUCCESS_CONFIRMED; closing activity.");
                 releaseScreenAwakeState();
