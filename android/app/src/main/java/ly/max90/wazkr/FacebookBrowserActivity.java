@@ -36,23 +36,37 @@ public class FacebookBrowserActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private static final String START = "https://m.facebook.com/";
     public static final String ACTION_FACEBOOK_POST_CLICKED = "ly.max90.wazkr.FACEBOOK_POST_CLICKED";
+    public static final String EXTRA_PUBLISH_CONFIRMED = "publish_confirmed";
     private boolean postReceiverRegistered = false;
     private final android.content.BroadcastReceiver postReceiver = new android.content.BroadcastReceiver() {
         @Override public void onReceive(android.content.Context context, Intent intent) {
             if (intent == null || !ACTION_FACEBOOK_POST_CLICKED.equals(intent.getAction())) return;
-            getWindow().clearFlags(
-                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON |
-                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED |
-                WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
-            );
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-                setShowWhenLocked(false);
-                setTurnScreenOn(false);
+            boolean confirmed = intent.getBooleanExtra(EXTRA_PUBLISH_CONFIRMED, false);
+            releaseScreenAwakeState();
+            if (confirmed) {
+                android.util.Log.i("WazkrFacebook", "Confirmed publish event received; closing Facebook immediately.");
+                finish();
+            } else {
+                android.util.Log.w("WazkrFacebook", "Publish was not confirmed; auto-publish stopped and screen-awake flags released.");
+                if (status != null) {
+                    status.setText("لم يصل تأكيد نجاح النشر؛ أوقفت المحاولة وحررت إبقاء الشاشة مضاءة. تحقق من المنشور يدوياً.");
+                }
             }
-            finish();
         }
     };
     private boolean domPublishClickSent = false;
+
+    private void releaseScreenAwakeState() {
+        getWindow().clearFlags(
+                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON |
+                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED |
+                WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+        );
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(false);
+            setTurnScreenOn(false);
+        }
+    }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -345,8 +359,9 @@ public class FacebookBrowserActivity extends Activity {
         if (browser == null || isFinishing() || isDestroyed() || !domPublishClickSent) return;
         if (poll >= 60) {
             android.util.Log.w("WazkrFacebook", "DOM_PUBLISH_CONFIRMATION_TIMEOUT polls=" + poll
-                    + "; page remains open because success was not confirmed.");
-            status.setText("لم يظهر تأكيد النشر من فيسبوك؛ أبقيت الصفحة مفتوحة للتحقق يدوياً.");
+                    + "; auto-publish stopped and screen-awake flags released.");
+            releaseScreenAwakeState();
+            status.setText("لم يظهر تأكيد النشر من فيسبوك؛ أوقفت المحاولة وحررت إبقاء الشاشة مضاءة. تحقق يدوياً.");
             return;
         }
         String js = "(function(){"
@@ -360,15 +375,7 @@ public class FacebookBrowserActivity extends Activity {
             String result = value == null ? "" : value.replace("\\"", "");
             if ("CONFIRMED".equals(result)) {
                 android.util.Log.i("WazkrFacebook", "DOM_PUBLISH_SUCCESS_CONFIRMED; closing activity.");
-                getWindow().clearFlags(
-                        WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON |
-                        WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED |
-                        WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
-                );
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-                    setShowWhenLocked(false);
-                    setTurnScreenOn(false);
-                }
+                releaseScreenAwakeState();
                 finish();
             } else {
                 handler.postDelayed(() -> checkDomPublishConfirmation(poll + 1), 500);
@@ -440,6 +447,7 @@ public class FacebookBrowserActivity extends Activity {
 
     @Override protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
+        releaseScreenAwakeState();
         if (postReceiverRegistered) {
             try {
                 unregisterReceiver(postReceiver);
